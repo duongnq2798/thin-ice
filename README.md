@@ -22,9 +22,13 @@ Paste a **token** address instead and you get the ice under that token:
 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Consumer Apps** track. All code was written from 1 Dec 2026.
 
-Live: https://thin-ice-phi.vercel.app
+- **Live:** https://thin-ice-phi.vercel.app
+- **Demo video (2 min 20 s):** https://thin-ice-phi.vercel.app/demo.mp4 (a real recording of the live site with live data, captions on screen)
 
-_Status: work in progress (Dec 2026). Screenshots and demo video will be added before submission._
+| | |
+|---|---|
+| ![Home: paste a wallet or token](docs/screenshots/1-home.png) | ![The ice right now: 8 trending tokens, one live $10k quote each](docs/screenshots/2-live-field.png) |
+| ![Wallet report: on screen vs what selling would really pay](docs/screenshots/3-wallet-report.png) | ![Token page: the depth ladder from $100 to $1M](docs/screenshots/4-token-ladder.png) |
 
 ## How CoinGecko API is used
 | What you see | Endpoint |
