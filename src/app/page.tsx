@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AddressForm } from "@/components/address-form";
 import { IceSlab } from "@/components/ice-slab";
+import { LiveField, LiveFieldSkeleton } from "@/components/live-field";
 import { ICE_COPY, ICE_THRESHOLDS } from "@/lib/ice";
 import type { IceState } from "@/lib/types";
 
@@ -17,6 +19,23 @@ const EXAMPLE_TOKENS = [
   { symbol: "BONK", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
   { symbol: "JUP", mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
   { symbol: "WIF", mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
+];
+
+/**
+ * Public wallets of organisations, for trying a report without your own address. Labels are Solscan's public
+ * account labels (checked 2 Dec 2026), linked so anyone can check them. No numbers here: the report computes them live.
+ */
+const DEMO_WALLETS = [
+  {
+    address: "EXJHiMkj6NRFDfhWBMKccHNwdSpCT7tdvQeRf87yHm6T",
+    label: "Jupiter Community Cold Wallet",
+    shows: "Holds a large share of one token's supply. See what a single exit of all of it would really pay.",
+  },
+  {
+    address: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+    label: "Binance 3",
+    shows: "An exchange wallet with dozens of tokens. Big wallet: the report takes about 30 seconds.",
+  },
 ];
 
 export default function Home() {
@@ -43,6 +62,43 @@ export default function Home() {
               </Link>
             ))}
           </p>
+          <div className="mt-6 max-w-3xl">
+            <p className="text-small text-muted">Or try a public wallet:</p>
+            <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+              {DEMO_WALLETS.map((w) => (
+                <li key={w.address} className="rounded-card border border-line bg-surface p-4">
+                  <Link href={`/w/${w.address}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:text-accent">
+                    {w.label}
+                  </Link>
+                  <p className="mt-1 text-small text-muted">{w.shows}</p>
+                  <p className="ledger mt-2 text-caption text-muted break-all">
+                    {w.address} · label:{" "}
+                    <a href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+                      Solscan ↗
+                    </a>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="live" className="mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-line pb-3">
+          <h2 id="live" className="font-display text-h2">
+            The ice right now
+          </h2>
+          <p className="text-small text-muted">What one $10k sale of each trending token keeps</p>
+        </div>
+        <p className="mt-3 text-small text-muted max-w-[60ch]">
+          Every sheet below is drawn from one live quote, not a mock-up. Open one for its full depth ladder and its biggest
+          holder.
+        </p>
+        <div className="mt-5">
+          <Suspense fallback={<LiveFieldSkeleton />}>
+            <LiveField />
+          </Suspense>
         </div>
       </section>
 

@@ -1,3 +1,4 @@
+import type { CardThemeId } from "@/lib/card-themes";
 import { headroomSummary } from "@/lib/headroom";
 import { ICE_COPY } from "@/lib/ice";
 import { amount, groupAddress, pct, price, usd } from "@/lib/format";
@@ -13,7 +14,7 @@ import { WinterPanel } from "./winter-panel";
 
 const ORDER: IceState[] = ["cracking", "open-water", "thin", "firm", "solid", "unpriced"];
 
-export function ReportView({ report, nft = null }: { report: Report; nft?: string | null }) {
+export function ReportView({ report, nft = null, theme = "snow" }: { report: Report; nft?: string | null; theme?: CardThemeId }) {
   const sources = new Map(report.sources.map((s) => [s.id, s]));
   const { totals } = report;
   const maxValue = Math.max(1, ...report.holdings.map((h) => h.marketValueUsd ?? 0));
@@ -144,6 +145,7 @@ export function ReportView({ report, nft = null }: { report: Report; nft?: strin
         kind="wallet"
         id={report.address}
         initialNft={nft}
+        initialTheme={theme}
         shareText={
           atRisk.length === 0
             ? `How thick is my ice? Solid: I could sell it all for about what the screen says.`

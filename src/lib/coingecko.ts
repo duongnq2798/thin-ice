@@ -369,3 +369,22 @@ export async function holdersChart(mint: string, log: SourceLog): Promise<{ poin
   const points = (res.data?.attributes?.token_holders_list ?? []).filter((p) => typeof p[1] === "number").sort((a, b) => a[0].localeCompare(b[0]));
   return { points, sourceId: src.id };
 }
+
+/* ---------------- Trending (home page live field) ---------------- */
+
+/** Base tokens of CoinGecko's trending Solana pools (24 h), deduped, in trending order. */
+export async function trendingSolanaTokens(log: SourceLog): Promise<{ mints: string[]; sourceId: string }> {
+  const mode = dataMode();
+  const res = await onchain<{
+    data: Array<{ relationships?: { base_token?: { data?: { id: string } } } }>;
+    included?: Array<{ id: string; type: string; attributes: { address: string } }>;
+  }>("/networks/solana/trending_pools?include=base_token&duration=24h&page=1", 5 * 60_000);
+  const src = log.add(
+    providerFor(mode),
+    `${mode === "dev-keyless" ? "GeckoTerminal" : "CoinGecko"} · trending Solana pools (24 h)`,
+    "/onchain/networks/solana/trending_pools?include=base_token&duration=24h",
+  );
+  const byId = new Map((res.included ?? []).filter((t) => t.type === "token").map((t) => [t.id, t.attributes.address]));
+  const mints = (res.data ?? []).map((p) => byId.get(p.relationships?.base_token?.data?.id ?? "")).filter((m): m is string => !!m);
+  return { mints: [...new Set(mints)], sourceId: src.id };
+}

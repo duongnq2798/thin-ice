@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ReportView } from "@/components/report-view";
+import { cardTheme, shareUrls } from "@/lib/card-themes";
 import { buildReport, ReportError } from "@/lib/report";
 import { isValidSolanaAddress } from "@/lib/solana-rpc";
 import { isMintAccount } from "@/lib/token-report";
@@ -13,10 +14,12 @@ const nftParam = (v: string | string[] | undefined) => (typeof v === "string" &&
 export async function generateMetadata({ params, searchParams }: PageProps<"/w/[address]">): Promise<Metadata> {
   const address = decodeURIComponent((await params).address);
   if (!isValidSolanaAddress(address)) return { title: "Ice report · Thin Ice" };
-  const nft = nftParam((await searchParams).nft);
+  const sp = await searchParams;
+  const nft = nftParam(sp.nft);
+  const theme = cardTheme(typeof sp.theme === "string" ? sp.theme : null).id;
   // A mint opened here redirects in the browser; crawlers don't follow that, so give them the token card.
   const isMint = await isMintAccount(address).catch(() => false);
-  const card = isMint ? `/api/card?mint=${address}` : `/api/card?address=${address}${nft ? `&nft=${nft}` : ""}`;
+  const card = shareUrls(isMint ? "token" : "wallet", address, nft, theme).cardPath;
   const title = "How thick is this wallet's ice? · Thin Ice";
   const description = "Market value from CoinGecko next to what live Jupiter quotes would actually pay, position by position.";
   return {
@@ -36,17 +39,19 @@ export default function WalletPage({ params, searchParams }: PageProps<"/w/[addr
 
 async function Report({ params, searchParams }: Pick<PageProps<"/w/[address]">, "params" | "searchParams">) {
   const address = decodeURIComponent((await params).address);
-  const nft = nftParam((await searchParams).nft);
+  const sp = await searchParams;
+  const nft = nftParam(sp.nft);
+  const theme = cardTheme(typeof sp.theme === "string" ? sp.theme : null).id;
   await connection(); // live market data: always rendered at request time
   // A token mint pasted into the wallet box gets the token page instead.
-  if (isValidSolanaAddress(address) && (await isMintAccount(address).catch(() => false))) redirect(`/t/${address}`);
+  if (isValidSolanaAddress(address) && (await isMintAccount(address).catch(() => false))) redirect(`/t/${address}${theme !== "snow" ? `?theme=${theme}` : ""}`);
   let result: { ok: true; report: Awaited<ReturnType<typeof buildReport>> } | { ok: false; error: unknown };
   try {
     result = { ok: true, report: await buildReport(address) };
   } catch (error) {
     result = { ok: false, error };
   }
-  if (result.ok) return <ReportView report={result.report} nft={nft} />;
+  if (result.ok) return <ReportView report={result.report} nft={nft} theme={theme} />;
   {
     const e = result.error;
     const known = e instanceof ReportError;

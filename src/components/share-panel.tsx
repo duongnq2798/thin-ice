@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { CARD_THEME_IDS, CARD_THEMES, shareUrls, type CardThemeId } from "@/lib/card-themes";
 
 interface StickerNft {
   mint: string;
@@ -19,23 +20,25 @@ export function SharePanel({
   id,
   shareText,
   initialNft = null,
+  initialTheme = "snow",
 }: {
   kind: "wallet" | "token";
   id: string;
   shareText: string;
   initialNft?: string | null;
+  initialTheme?: CardThemeId;
 }) {
   const [open, setOpen] = useState(false);
   const [nft, setNft] = useState<string | null>(initialNft);
+  const [theme, setTheme] = useState<CardThemeId>(initialTheme);
   const [nfts, setNfts] = useState<NftState>({ status: "idle" });
   const [img, setImg] = useState<{ src: string; state: "loading" | "ok" | "error" } | null>(null);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   const headingId = useId();
 
-  const q = kind === "wallet" ? `address=${id}${nft ? `&nft=${nft}` : ""}` : `mint=${id}`;
-  const cardPath = `/api/card?${q}`;
-  const pagePath = kind === "wallet" ? `/w/${id}${nft ? `?nft=${nft}` : ""}` : `/t/${id}`;
+  // Page and card carry the same choices, so a shared link's og:image is exactly the card previewed here.
+  const { cardPath, pagePath } = shareUrls(kind, id, nft, theme);
   const pageUrl = `${origin}${pagePath}`;
   const imgState = img && img.src === cardPath ? img.state : "loading";
 
@@ -127,6 +130,34 @@ export function SharePanel({
             </div>
           </div>
 
+          <div className="space-y-6">
+          <fieldset>
+            <legend className="text-small font-medium text-ink">Card colours</legend>
+            <p className="mt-1 text-caption text-muted">Ice-state colours keep their meaning in every theme.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {CARD_THEME_IDS.map((tid) => {
+                const t = CARD_THEMES[tid];
+                return (
+                  <label
+                    key={tid}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 bg-surface px-2.5 py-2 text-small has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${theme === tid ? "border-accent" : "border-line hover:border-line-strong"}`}
+                  >
+                    <input type="radio" name="card-theme" checked={theme === tid} onChange={() => setTheme(tid)} className="sr-only" />
+                    <span
+                      aria-hidden="true"
+                      className="relative size-6 shrink-0 overflow-hidden rounded-full border border-line-strong"
+                      style={{ backgroundColor: t.bg, backgroundImage: t.bgImage }}
+                    >
+                      <span className="absolute bottom-0.5 right-0.5 size-2.5 rounded-full" style={{ backgroundColor: t.states.solid.color }} />
+                      <span className="absolute left-0.5 top-0.5 size-2 rounded-full" style={{ backgroundColor: t.accent }} />
+                    </span>
+                    <span className="text-ink">{t.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
           {kind === "wallet" && (
             <fieldset>
               <legend className="text-small font-medium text-ink">NFT sticker</legend>
@@ -157,6 +188,7 @@ export function SharePanel({
               <p className="mt-3 text-caption text-muted">Compressed NFTs and Metaplex Core assets aren&apos;t supported yet.</p>
             </fieldset>
           )}
+          </div>
         </div>
       )}
     </section>

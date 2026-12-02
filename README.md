@@ -16,7 +16,9 @@ Paste a **token** address instead and you get the ice under that token:
 - **If the biggest wallet sold**: CoinGecko's top holders, each checked on chain (programs such as pools, vaults and locks are skipped, as are holders labelled LP, lock, vesting or burn). Jupiter then quotes selling the largest ordinary wallet's whole balance at once. It is a quote, not a prediction, and the page says so.
 - Holder count over 30 days, safety facts, and the token's sensitivity to SOL.
 
-**Share card**: every wallet and token page makes a 1200×630 card (also its `og:image`) with the same numbers, sources and time printed on it. Wallets can add one **NFT sticker**, chosen only from NFTs the wallet holds in verified collections that CoinGecko lists (with the floor price), so airdropped spam never qualifies. NFT images are fetched and re-encoded on the server; the reader's browser never loads them from third-party hosts.
+**The ice right now**: the home page draws the top 8 trending Solana tokens on CoinGecko, each as an ice sheet from one live Jupiter quote to sell $10k of it (refreshed every 5 minutes). Below the input, two public wallets to try, labelled with Solscan's public account labels (Jupiter Community Cold Wallet, Binance 3).
+
+**Share card**: every wallet and token page makes a 1200×630 card (also its `og:image`) with the same numbers, sources and time printed on it. Wallets can add one **NFT sticker**, chosen only from NFTs the wallet holds in verified collections that CoinGecko lists (with the floor price), so airdropped spam never qualifies. Four colour themes (Snow, Polar night, Aurora, Ember), each contrast-tested; ice-state colours keep their meaning in all of them, and the theme travels with the shared link. NFT images are fetched and re-encoded on the server; the reader's browser never loads them from third-party hosts.
 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Consumer Apps** track. All code was written from 1 Dec 2026.
 
@@ -35,6 +37,7 @@ _Status: work in progress (Dec 2026). Screenshots and demo video will be added b
 | Token page: top 10 holders (for the biggest-wallet quote) | `/onchain/networks/solana/tokens/{address}/top_holders` |
 | Token page: holder count over 30 days | `/onchain/networks/solana/tokens/{address}/holders_chart?days=30` |
 | NFT stickers: Solana collections with floor prices and images | `/nfts/markets?asset_platform_id=solana` |
+| Home page live field: trending Solana tokens | `/onchain/networks/solana/trending_pools?include=base_token` |
 
 Attribution: "Data by CoinGecko API" on every data screen and in the footer.
 
@@ -52,7 +55,7 @@ pnpm dev                     # http://localhost:3000
 pnpm test                    # unit tests
 ```
 
-Public JSON endpoints: `/api/report?address=…` (wallet), `/api/token?mint=…` (token), `/api/card?address=…[&nft=…]` or `/api/card?mint=…` (PNG card).
+Public JSON endpoints: `/api/report?address=…` (wallet), `/api/token?mint=…` (token), `/api/card?address=…[&nft=…][&theme=…]` or `/api/card?mint=…[&theme=…]` (PNG card; theme = snow, night, aurora, ember).
 Without a key the app runs in a clearly labelled development mode on GeckoTerminal's keyless API.
 
 ## Honesty

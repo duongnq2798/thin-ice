@@ -4,13 +4,16 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TokenView } from "@/components/token-view";
+import { cardTheme, shareUrls, type CardThemeId } from "@/lib/card-themes";
 import { isValidSolanaAddress } from "@/lib/solana-rpc";
 import { buildTokenReport, isMintAccount, TokenReportError, type TokenReport } from "@/lib/token-report";
 
-export async function generateMetadata({ params }: PageProps<"/t/[mint]">): Promise<Metadata> {
+const themeOf = (v: string | string[] | undefined): CardThemeId => cardTheme(typeof v === "string" ? v : null).id;
+
+export async function generateMetadata({ params, searchParams }: PageProps<"/t/[mint]">): Promise<Metadata> {
   const mint = decodeURIComponent((await params).mint);
   if (!isValidSolanaAddress(mint)) return { title: "Token ice · Thin Ice" };
-  const card = `/api/card?mint=${mint}`;
+  const card = shareUrls("token", mint, null, themeOf((await searchParams).theme)).cardPath;
   const title = "How thick is the ice under this token? · Thin Ice";
   const description = "What selling $100 to $1M would really pay, from live Jupiter quotes next to the CoinGecko price, plus the biggest holder's exit.";
   return {
@@ -20,16 +23,17 @@ export async function generateMetadata({ params }: PageProps<"/t/[mint]">): Prom
   };
 }
 
-export default function TokenPage({ params }: PageProps<"/t/[mint]">) {
+export default function TokenPage({ params, searchParams }: PageProps<"/t/[mint]">) {
   return (
     <Suspense fallback={<TokenSkeleton />}>
-      <Report params={params} />
+      <Report params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Report({ params }: Pick<PageProps<"/t/[mint]">, "params">) {
+async function Report({ params, searchParams }: Pick<PageProps<"/t/[mint]">, "params" | "searchParams">) {
   const mint = decodeURIComponent((await params).mint);
+  const theme = themeOf((await searchParams).theme);
   await connection(); // live quotes: always rendered at request time
   if (!isValidSolanaAddress(mint)) return <Problem code="invalid-address" title="That address doesn't look right." body="A Solana token address is 32 to 44 letters and numbers." />;
   let isMint: boolean;
@@ -50,7 +54,7 @@ async function Report({ params }: Pick<PageProps<"/t/[mint]">, "params">) {
     }
     return <Problem code="upstream" title="We couldn't measure this token." body="The data providers may be busy. Try again in a minute." retry={`/t/${mint}`} />;
   }
-  return <TokenView t={t} />;
+  return <TokenView t={t} theme={theme} />;
 }
 
 function Problem({ code, title, body, retry }: { code: string; title: string; body: string; retry?: string }) {

@@ -1,4 +1,5 @@
 import { cardSafeText } from "@/lib/card";
+import type { CardThemeId } from "@/lib/card-themes";
 import { groupAddress, pct, price, usd } from "@/lib/format";
 import { ICE_COPY } from "@/lib/ice";
 import { isWhaleCandidate, tokenHeadline } from "@/lib/token-math";
@@ -14,7 +15,7 @@ import { Untrusted } from "./untrusted";
 const sizeLabel = (n: number) => (n >= 1e6 ? `$${n / 1e6}M` : n >= 1e3 ? `$${n / 1e3}k` : `$${n}`);
 const keepText = (r: number | null) => (r === null ? "n/a" : r < 0.001 ? "under 0.1%" : pct(Math.min(r, 1), r >= 0.995 ? 0 : 1));
 
-export function TokenView({ t }: { t: TokenReport }) {
+export function TokenView({ t, theme = "snow" }: { t: TokenReport; theme?: CardThemeId }) {
   const sources = new Map(t.sources.map((s) => [s.id, s]));
   const symbol = cardSafeText(t.symbol, 12);
   const hr = t.headroom;
@@ -243,7 +244,7 @@ export function TokenView({ t }: { t: TokenReport }) {
         )}
       </section>
 
-      <SharePanel kind="token" id={t.mint} shareText={`How thick is the ice under ${symbol}? ${headline}`} />
+      <SharePanel kind="token" id={t.mint} initialTheme={theme} shareText={`How thick is the ice under ${symbol}? ${headline}`} />
 
       <SourcesXray
         sources={t.sources}
