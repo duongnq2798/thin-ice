@@ -14,7 +14,9 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/w/[
   const address = decodeURIComponent((await params).address);
   if (!isValidSolanaAddress(address)) return { title: "Ice report · Thin Ice" };
   const nft = nftParam((await searchParams).nft);
-  const card = `/api/card?address=${address}${nft ? `&nft=${nft}` : ""}`;
+  // A mint opened here redirects in the browser; crawlers don't follow that, so give them the token card.
+  const isMint = await isMintAccount(address).catch(() => false);
+  const card = isMint ? `/api/card?mint=${address}` : `/api/card?address=${address}${nft ? `&nft=${nft}` : ""}`;
   const title = "How thick is this wallet's ice? · Thin Ice";
   const description = "Market value from CoinGecko next to what live Jupiter quotes would actually pay, position by position.";
   return {
