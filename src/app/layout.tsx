@@ -5,6 +5,7 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
 import { ProofLine } from "@/components/proof-line";
+import { ConnectButton, WalletProvider } from "@/components/wallet";
 
 export const metadata: Metadata = {
   title: "Thin Ice: what your Solana tokens would really sell for",
@@ -16,44 +17,56 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full">
       <body className="min-h-full flex flex-col">
-        <ProofLine />
-        <header className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-5 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 text-ink" aria-label="Thin Ice home">
-            <Logo />
-            <span className="font-display text-title leading-none">Thin Ice</span>
-          </Link>
-          <nav className="flex items-center gap-5 text-small text-muted">
-            <Link href="/limits" className="hover:text-ink">
-              How it works
+        <WalletProvider>
+          <ProofLine />
+          <header className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-5 flex items-center justify-between">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 text-ink"
+              aria-label="Thin Ice home"
+            >
+              <Logo />
+              <span className="font-display text-title leading-none">
+                Thin Ice
+              </span>
             </Link>
-          </nav>
-        </header>
-        <main className="flex-1">{children}</main>
-        <footer className="mt-24 border-t border-line">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between text-small text-muted">
-            <p>
-              Market & onchain data by{" "}
-              <a
-                href="https://www.coingecko.com/en/api?utm_source=thin-ice&utm_medium=referral"
-                className="underline decoration-line-strong underline-offset-4 hover:text-ink"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                CoinGecko API
-              </a>
-              {" · "}Sell quotes by{" "}
-              <a
-                href="https://jup.ag"
-                className="underline decoration-line-strong underline-offset-4 hover:text-ink"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Jupiter
-              </a>
-            </p>
-            <p className="ledger text-caption">No trackers · No cookies · We never hold your funds · Not financial advice</p>
-          </div>
-        </footer>
+            <nav className="flex items-center gap-5 text-small text-muted">
+              <Link href="/limits" className="hover:text-ink">
+                How it works
+              </Link>
+              <ConnectButton />
+            </nav>
+          </header>
+          <main className="flex-1">{children}</main>
+          <footer className="mt-24 border-t border-line">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between text-small text-muted">
+              <p>
+                Market & onchain data by{" "}
+                <a
+                  href="https://www.coingecko.com/en/api?utm_source=thin-ice&utm_medium=referral"
+                  className="underline decoration-line-strong underline-offset-4 hover:text-ink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  CoinGecko API
+                </a>
+                {" · "}Sell quotes by{" "}
+                <a
+                  href="https://jup.ag"
+                  className="underline decoration-line-strong underline-offset-4 hover:text-ink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Jupiter
+                </a>
+              </p>
+              <p className="ledger text-caption">
+                No trackers · No cookies · We never hold your funds · Not
+                financial advice
+              </p>
+            </div>
+          </footer>
+        </WalletProvider>
       </body>
     </html>
   );
@@ -64,8 +77,16 @@ function Logo() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
       <path d="M3 20.5 L25 20.5 L23 24 L5 24 Z" fill="var(--color-accent)" />
-      <path d="M5 14 L23 14 L21.5 17.5 L6.5 17.5 Z" fill="var(--color-accent)" opacity="0.7" />
-      <path d="M7 7.5 L13 7.5 L12 11 L8 11 Z M14.5 7.5 L21 7.5 L20 11 L13.6 11 Z" fill="var(--color-accent)" opacity="0.45" />
+      <path
+        d="M5 14 L23 14 L21.5 17.5 L6.5 17.5 Z"
+        fill="var(--color-accent)"
+        opacity="0.7"
+      />
+      <path
+        d="M7 7.5 L13 7.5 L12 11 L8 11 Z M14.5 7.5 L21 7.5 L20 11 L13.6 11 Z"
+        fill="var(--color-accent)"
+        opacity="0.45"
+      />
     </svg>
   );
 }

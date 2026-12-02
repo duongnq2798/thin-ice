@@ -3,7 +3,9 @@ import { ICE_COPY } from "@/lib/ice";
 import { amount, groupAddress, pct, price, usd } from "@/lib/format";
 import type { Flag, Holding, IceState, Report, Source } from "@/lib/types";
 import { IceSlab, STATE_COLOR } from "./ice-slab";
+import { OwnerBanner } from "./owner-banner";
 import { SourceChip } from "./source-chip";
+import { StepToSolid } from "./step-to-solid";
 import { Untrusted } from "./untrusted";
 import { WinterPanel } from "./winter-panel";
 
@@ -78,6 +80,8 @@ export function ReportView({ report }: { report: Report }) {
         </ul>
       </section>
 
+      <OwnerBanner owner={report.address} />
+
       {report.warnings.length > 0 && (
         <ul className="mt-6 space-y-1 text-small text-thin">
           {report.warnings.map((w, i) => (
@@ -110,7 +114,7 @@ export function ReportView({ report }: { report: Report }) {
             <ol className="mt-1 divide-y divide-line">
               {report.holdings.map((h, i) => (
                 <li key={h.mint} className="floe-in" style={{ animationDelay: `${Math.min(i, 10) * 60}ms` }}>
-                  <Floe h={h} sources={sources} widthFrac={widthFrac(h.marketValueUsd, maxValue)} />
+                  <Floe h={h} sources={sources} widthFrac={widthFrac(h.marketValueUsd, maxValue)} owner={report.address} />
                 </li>
               ))}
             </ol>
@@ -172,7 +176,7 @@ function widthFrac(value: number | null, max: number): number {
   return 0.3 + 0.7 * (Math.log10(1 + value) / Math.log10(1 + max));
 }
 
-function Floe({ h, sources, widthFrac }: { h: Holding; sources: Map<string, Source>; widthFrac: number }) {
+function Floe({ h, sources, widthFrac, owner }: { h: Holding; sources: Map<string, Source>; widthFrac: number; owner: string }) {
   const copy = ICE_COPY[h.state];
   const ratio = h.exit.ratio;
   const loss = h.marketValueUsd !== null && h.exit.outUsd !== null ? Math.max(0, h.marketValueUsd - h.exit.outUsd) : null;
@@ -221,6 +225,20 @@ function Floe({ h, sources, widthFrac }: { h: Holding; sources: Map<string, Sour
         </p>
         {h.headroom && h.marketValueUsd !== null && <HeadroomLine h={h} sources={sources} />}
       </div>
+
+      {h.exit.status === "ok" && h.marketValueUsd !== null && (
+        <StepToSolid
+          owner={owner}
+          mint={h.mint}
+          symbol={h.symbol}
+          decimals={h.decimals}
+          amountRaw={h.amountRaw}
+          marketValueUsd={h.marketValueUsd}
+          isNativeSol={h.isNativeSol}
+          headroomOkUsd={h.headroom?.okUsd ?? null}
+          headroomCapped={h.headroom?.capped ?? false}
+        />
+      )}
 
       {(h.flags.length > 0 || h.exit.status === "ok") && (
         <details className="md:col-span-3 group rounded-card bg-surface border border-line">

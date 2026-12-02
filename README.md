@@ -12,7 +12,9 @@ It also answers two follow-up questions:
 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Consumer Apps** track. All code was written from 1 Dec 2026.
 
-_Status: work in progress (2 Dec 2026). Screenshots, live URL and demo video will be added before submission._
+Live: https://thin-ice-phi.vercel.app
+
+_Status: work in progress (Dec 2026). Screenshots and demo video will be added before submission._
 
 ## How CoinGecko API is used
 | What you see | Endpoint |
@@ -28,7 +30,7 @@ Attribution: "Data by CoinGecko API" on every data screen and in the footer.
 ## How Solana is used
 - Reads any wallet's SOL, SPL and Token-2022 balances (CoinGecko wallet balances, or Solana RPC `getTokenAccountsByOwner` as a fallback).
 - Asks Jupiter, Solana's swap aggregator, for an executable quote to sell each position into USDC, and for quotes at several sizes to measure headroom.
-- _Planned:_ connect a wallet and step a position onto solid ground with a Jupiter swap **you sign** in your own wallet.
+- **Step onto solid ground**: connect your wallet (any Wallet Standard wallet: Phantom, Solflare, Backpack…) on your own report, pick an amount (up to your headroom, 25%, 50%, all), see a live quote, then **hold** the button. The server asks Jupiter to build the swap for your wallet only (fee payer and sole signer checked), and **you approve it in your wallet**. The receipt is read back from the chain (`getTransaction`): tokens sold, USDC received, network fee, slot, time, explorer links. Thin Ice never holds keys or funds, and nothing is "done" until the network confirms it.
 
 ## Run it
 ```bash
@@ -42,4 +44,4 @@ Without a key the app runs in a clearly labelled development mode on GeckoTermin
 ## Honesty
 - Ice states, flags, headroom and the winter scenario are **Thin Ice estimates**, not CoinGecko fields, and the UI says so.
 - Quotes are point-in-time; each shows when it was taken. See `/limits` in the app.
-- Read-only: no signature is needed to build a report, and nothing is stored.
+- Reports are read-only: no signature is needed to build one, and nothing is stored. Swaps happen only when you approve them in your own wallet.

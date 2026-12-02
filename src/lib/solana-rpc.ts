@@ -11,7 +11,7 @@ interface RpcResp<T> {
   error?: { code: number; message: string };
 }
 
-async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+export async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   const res = await getJson<RpcResp<T>>(RPC(), {
     method: "POST",
     headers: { "content-type": "application/json" },

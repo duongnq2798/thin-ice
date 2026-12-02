@@ -151,3 +151,47 @@ p {
 .skeleton {
   background-color: var(--color-sunk);
 }
+
+/* Hold-to-confirm ritual (components/hold-button.tsx). The timer decides; this only shows it. */
+.hold-fill {
+  transform: scaleX(0);
+}
+.hold-button:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hold-fill {
+    transition: transform 160ms var(--ease-out-expo);
+  }
+  .hold-button[data-holding] .hold-fill {
+    transform: scaleX(1);
+    transition: transform 600ms linear;
+  }
+  .hold-shake {
+    animation: hold-shake 300ms var(--ease-out-expo);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-button[data-holding] .hold-fill {
+    transform: scaleX(1);
+    opacity: 0.6;
+  }
+}
+@keyframes hold-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  25% {
+    translate: -4px;
+  }
+  75% {
+    translate: 4px;
+  }
+}
+
+/* Headings that receive focus programmatically (results, receipts) don't need a ring. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
