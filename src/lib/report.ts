@@ -1,6 +1,8 @@
 import {
   dataMode,
+  solHistory30d,
   SourceLog,
+  tokenOhlcv4h,
   tokenInfo,
   tokensMarket,
   USDC,
@@ -9,12 +11,15 @@ import {
   type TokenInfo,
 } from "./coingecko";
 import { classifyIce, deriveFlags, dollarsAtRisk, DUST_USD, STABLECOIN_MINTS } from "./ice";
+import { HEADROOM_POSITIONS, HEADROOM_TARGET, rawForUsd, searchHeadroom, type Probe } from "./headroom";
 import { JUPITER_QUOTE_ENDPOINT, quoteToUsdc } from "./jupiter";
+import { betaFromSeries, clampBeta, type Beta } from "./winter";
 import { isValidSolanaAddress, rpcHoldings } from "./solana-rpc";
 import type { ExitQuote, Holding, IceState, Report } from "./types";
 
 const MAX_QUOTED = 25;
 const MAX_INFO = 15;
+const MAX_BETA = 10;
 
 interface RawHolding {
   mint: string;
@@ -146,13 +151,16 @@ export async function buildReport(address: string): Promise<Report> {
         partialExit,
         state,
         liquidityUsd,
-        topPool: m?.topPool
+        // CoinGecko's top pool for SOL/stablecoins is often an unrelated pair; it says nothing about their exit.
+        topPool: m?.topPool && !h.isNative && h.mint !== WSOL && !STABLECOIN_MINTS.has(h.mint)
           ? { address: m.topPool.address, name: m.topPool.name, dex: m.topPool.dex, createdAt: m.topPool.createdAt }
           : null,
         gtScore: info?.gtScore ?? null,
         holders: info ? { count: info.holdersCount, top10Pct: info.top10Pct } : null,
         mintAuthority: info?.mintAuthority ?? null,
         freezeAuthority: info?.freezeAuthority ?? null,
+        headroom: null,
+        beta: null,
         flags:
           h.mint === USDC
             ? []
@@ -173,6 +181,9 @@ export async function buildReport(address: string): Promise<Report> {
       };
     }),
   );
+
+  // 6. Headroom (Jupiter) and SOL sensitivity (CoinGecko history), in parallel.
+  const [, solHistorySourceId] = await Promise.all([addHeadroom(holdings, log), addBetas(holdings, log, warnings)]);
 
   holdings.sort((a, b) => dollarsAtRisk(b) - dollarsAtRisk(a) || (b.marketValueUsd ?? 0) - (a.marketValueUsd ?? 0));
 
@@ -206,7 +217,68 @@ export async function buildReport(address: string): Promise<Report> {
     holdings,
     sources: log.sources,
     warnings,
+    winter: { solHistorySourceId },
   };
+}
+
+async function addHeadroom(holdings: Holding[], log: SourceLog): Promise<void> {
+  const targets = [...holdings]
+    .filter((h) => h.exit.status === "ok" && h.exit.ratio !== null && h.marketValueUsd !== null && !STABLECOIN_MINTS.has(h.mint))
+    .sort((a, b) => (b.marketValueUsd ?? 0) - (a.marketValueUsd ?? 0))
+    .slice(0, HEADROOM_POSITIONS); // keeps the total under Jupiter's keyless rate limit
+  await Promise.all(
+    targets.map(async (h) => {
+      const value = h.marketValueUsd!;
+      const known: Probe[] = [{ sizeUsd: value, ratio: h.exit.ratio }];
+      if (h.partialExit?.status === "ok") known.push({ sizeUsd: value / 10, ratio: h.partialExit.ratio });
+      const before = known.length;
+      const result = await searchHeadroom(known, async (sizeUsd) => {
+        const r = await quoteToUsdc(h.mint, rawForUsd(h.amountRaw, value, sizeUsd));
+        if (r.ok) return r.outUsdc / sizeUsd;
+        return r.reason === "no-route" ? 0 : null;
+      });
+      const extra = result.probes.length - before;
+      const src = log.add(
+        "jupiter",
+        `Jupiter · headroom search (quotes at ${extra} more sizes, keep ≥${Math.round(HEADROOM_TARGET * 100)}%)`,
+        JUPITER_QUOTE_ENDPOINT,
+      );
+      h.headroom = { ...result, sourceId: src.id };
+    }),
+  );
+}
+
+/** Returns the SOL history source id, or null when history was unavailable. */
+async function addBetas(holdings: Holding[], log: SourceLog, warnings: string[]): Promise<string | null> {
+  const assumed = (samples = 0): Beta => ({ value: 1, raw: null, source: "assumed", samples, sourceId: null });
+  for (const h of holdings) {
+    if (h.isNativeSol || h.mint === WSOL) h.beta = { value: 1, raw: 1, source: "sol", samples: 0, sourceId: null };
+    else if (STABLECOIN_MINTS.has(h.mint)) h.beta = { value: 0, raw: null, source: "stablecoin", samples: 0, sourceId: null };
+    else h.beta = assumed();
+  }
+  let sol: Awaited<ReturnType<typeof solHistory30d>>;
+  try {
+    sol = await solHistory30d(log);
+  } catch {
+    if (dataMode() !== "dev-keyless") warnings.push("SOL price history was unavailable; the winter scenario assumes every token moves 1:1 with SOL.");
+    return null;
+  }
+  const targets = holdings
+    .filter((h) => h.beta?.source === "assumed" && h.marketValueUsd !== null)
+    .sort((a, b) => (b.marketValueUsd ?? 0) - (a.marketValueUsd ?? 0))
+    .slice(0, MAX_BETA);
+  await Promise.all(
+    targets.map(async (h) => {
+      try {
+        const { rows, sourceId } = await tokenOhlcv4h(h.mint, log);
+        const { raw, samples } = betaFromSeries(rows, sol.prices);
+        h.beta = raw === null ? { ...assumed(samples), sourceId } : { value: clampBeta(raw), raw, source: "measured", samples, sourceId };
+      } catch {
+        /* keep the 1:1 assumption, labelled as such */
+      }
+    }),
+  );
+  return sol.sourceId;
 }
 
 async function quote(h: RawHolding, marketValueUsd: number | null, fraction: number, log: SourceLog): Promise<ExitQuote> {

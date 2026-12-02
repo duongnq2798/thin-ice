@@ -1,3 +1,7 @@
+import type { HeadroomResult } from "./headroom";
+import type { Beta } from "./winter";
+
+export type { Beta };
 export type Provider = "coingecko" | "geckoterminal" | "jupiter" | "solana-rpc";
 
 /** Where a number came from. Every figure in the UI links back to one of these. */
@@ -61,6 +65,14 @@ export interface Holding {
   mintAuthority: boolean | null;
   freezeAuthority: boolean | null;
   flags: Flag[];
+  /** Largest single sale that keeps >= 95% of screen value, measured with Jupiter quotes. Top positions only. */
+  headroom: HoldingHeadroom | null;
+  /** Sensitivity to SOL used by the winter scenario. */
+  beta: Beta | null;
+}
+
+export interface HoldingHeadroom extends HeadroomResult {
+  sourceId: string;
 }
 
 export interface Report {
@@ -80,4 +92,5 @@ export interface Report {
   holdings: Holding[];
   sources: Source[];
   warnings: string[];
+  winter: { solHistorySourceId: string | null };
 }

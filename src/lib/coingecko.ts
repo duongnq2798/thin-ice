@@ -108,7 +108,7 @@ export async function walletBalances(address: string, log: SourceLog): Promise<W
   const path = `/wallets/${address}/balances?networks=solana&per_page=100&sort=value_usd_desc`;
   const res = await onchain<WalletBalancesResponse>(path, 60_000);
   log.add("coingecko", "CoinGecko · wallet balances", "/onchain/wallets/{address}/balances?networks=solana");
-  return res.data.attributes.balances
+  const rows = res.data.attributes.balances
     .filter((b) => b.network === "solana")
     .map((b) => {
       const isNative = b.address === NATIVE_SOL || b.token_type === "native";
@@ -126,6 +126,23 @@ export async function walletBalances(address: string, log: SourceLog): Promise<W
         totalReserveUsd: num(b.total_reserve_in_usd),
       };
     });
+  // Native SOL and wrapped SOL are the same asset (one Jupiter mint): merge them into one position.
+  const byMint = new Map<string, WalletBalance>();
+  for (const r of rows) {
+    const prev = byMint.get(r.mint);
+    if (!prev) {
+      byMint.set(r.mint, r);
+      continue;
+    }
+    byMint.set(r.mint, {
+      ...prev,
+      isNative: prev.isNative || r.isNative,
+      amountRaw: (BigInt(prev.amountRaw) + BigInt(r.amountRaw)).toString(),
+      amount: prev.amount + r.amount,
+      valueUsd: prev.valueUsd !== null && r.valueUsd !== null ? prev.valueUsd + r.valueUsd : (prev.valueUsd ?? r.valueUsd),
+    });
+  }
+  return [...byMint.values()];
 }
 
 /* ---------------- Token market data with top pools (all plans) ---------------- */
@@ -273,4 +290,33 @@ export async function tokenInfo(mint: string, log: SourceLog): Promise<TokenInfo
     devHoldingPct: num(a.developer_holding_percentage),
     sourceId: src.id,
   };
+}
+
+/* ---------------- Price history (for the winter scenario) ---------------- */
+
+type OhlcvRow = [number, number, number, number, number, number];
+
+/** 4-hour candles for a token over ~30 days (onchain OHLCV, USD). Not available in keyless dev mode. */
+export async function tokenOhlcv4h(mint: string, log: SourceLog): Promise<{ rows: OhlcvRow[]; sourceId: string }> {
+  const mode = dataMode();
+  if (mode === "dev-keyless") throw new Error("OHLCV needs a CoinGecko key");
+  const res = await onchain<{ data: { attributes: { ohlcv_list: OhlcvRow[] } } }>(
+    `/networks/solana/tokens/${mint}/ohlcv/hour?aggregate=4&limit=180&currency=usd`,
+    15 * 60_000,
+  );
+  const src = log.add("coingecko", "CoinGecko · token price history (4h candles)", "/onchain/networks/solana/tokens/{address}/ohlcv/hour?aggregate=4");
+  return { rows: res.data?.attributes?.ohlcv_list ?? [], sourceId: src.id };
+}
+
+/** Hourly SOL/USD for the last 30 days, sorted ascending. */
+export async function solHistory30d(log: SourceLog): Promise<{ prices: Array<[number, number]>; sourceId: string }> {
+  const mode = dataMode();
+  if (mode === "dev-keyless") throw new Error("Market chart needs a CoinGecko key");
+  const host = mode === "coingecko-pro" ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3";
+  const path = "/coins/solana/market_chart?vs_currency=usd&days=30";
+  const res = await cached(`${mode}:${path}`, 15 * 60_000, () =>
+    getJson<{ prices: Array<[number, number]> }>(`${host}${path}`, { headers: headers(mode) }),
+  );
+  const src = log.add("coingecko", "CoinGecko · SOL price history (hourly, 30 days)", "/coins/solana/market_chart?days=30");
+  return { prices: [...(res.prices ?? [])].sort((a, b) => a[0] - b[0]), sourceId: src.id };
 }

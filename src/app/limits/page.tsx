@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { usd } from "@/lib/format";
+import { HEADROOM_CAP_USD, HEADROOM_MAX_QUOTES, HEADROOM_POSITIONS, HEADROOM_TARGET } from "@/lib/headroom";
 import { DUST_USD, ICE_THRESHOLDS } from "@/lib/ice";
+import { BETA_CAP, BETA_MIN_SAMPLES } from "@/lib/winter";
 
 export const metadata: Metadata = { title: "Limits · Thin Ice" };
 
@@ -19,6 +22,14 @@ const ITEMS: Array<[string, string]> = [
   [
     "Ice states are our estimate",
     `Solid means you'd keep at least ${ICE_THRESHOLDS.solid * 100}% of the screen value, firm ${ICE_THRESHOLDS.firm * 100}%, thin ${ICE_THRESHOLDS.thin * 100}%, cracking ${ICE_THRESHOLDS.cracking * 100}%; below that, or with no route at all, it's open water. These cut-offs and every flag are Thin Ice's judgement, not CoinGecko fields.`,
+  ],
+  [
+    "How headroom is measured",
+    `For your ${HEADROOM_POSITIONS} largest positions, Thin Ice asks Jupiter for sell quotes at several sizes (up to ${HEADROOM_MAX_QUOTES} extra quotes each) and reports the largest size that still kept ${HEADROOM_TARGET * 100}% of its screen value. It is a bracket between two sizes we actually quoted, not an extrapolation. We stop measuring at ${usd(HEADROOM_CAP_USD, { compact: true })}.`,
+  ],
+  [
+    "The winter scenario is an estimate, not a forecast",
+    `Each token's sensitivity to SOL is the slope of its 4-hour returns (CoinGecko onchain OHLCV) against hourly SOL prices (CoinGecko market chart) over the last 30 days, kept between 0 and ${BETA_CAP}. Tokens with fewer than ${BETA_MIN_SAMPLES} paired candles are assumed to move 1:1 with SOL, and say so; stablecoins are held at $1. The scenario keeps today's exit share, but in a real winter liquidity usually thins too, so the real number could be worse.`,
   ],
   [
     "Flags are reasons, not verdicts",

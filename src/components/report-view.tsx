@@ -1,8 +1,11 @@
+import { headroomSummary } from "@/lib/headroom";
 import { ICE_COPY } from "@/lib/ice";
 import { amount, groupAddress, pct, price, usd } from "@/lib/format";
 import type { Flag, Holding, IceState, Report, Source } from "@/lib/types";
 import { IceSlab, STATE_COLOR } from "./ice-slab";
+import { SourceChip } from "./source-chip";
 import { Untrusted } from "./untrusted";
+import { WinterPanel } from "./winter-panel";
 
 const ORDER: IceState[] = ["cracking", "open-water", "thin", "firm", "solid", "unpriced"];
 
@@ -115,6 +118,22 @@ export function ReportView({ report }: { report: Report }) {
         )}
       </section>
 
+      {report.holdings.length > 0 && (
+        <WinterPanel
+          rows={report.holdings.map((h) => ({
+            mint: h.mint,
+            symbol: h.symbol,
+            marketValueUsd: h.marketValueUsd,
+            exitRatio: h.exit.ratio,
+            beta: h.beta,
+          }))}
+          todayScreen={totals.marketUsd}
+          todayExit={totals.exitUsd}
+          sources={Object.fromEntries(report.sources.map((s) => [s.id, s]))}
+          solHistorySourceId={report.winter.solHistorySourceId}
+        />
+      )}
+
       <SourcesXray report={report} />
     </div>
   );
@@ -200,6 +219,7 @@ function Floe({ h, sources, widthFrac }: { h: Holding; sources: Map<string, Sour
           {ratio !== null ? `you keep ${pct(Math.min(ratio, 1), ratio >= 0.995 ? 0 : 1)}` : "not measured"}
           {loss !== null && loss >= 0.5 ? ` · −${usd(loss)}` : ""}
         </p>
+        {h.headroom && h.marketValueUsd !== null && <HeadroomLine h={h} sources={sources} />}
       </div>
 
       {(h.flags.length > 0 || h.exit.status === "ok") && (
@@ -216,6 +236,26 @@ function Floe({ h, sources, widthFrac }: { h: Holding; sources: Map<string, Sour
         </details>
       )}
     </article>
+  );
+}
+
+function HeadroomLine({ h, sources }: { h: Holding; sources: Map<string, Source> }) {
+  const hr = h.headroom!;
+  const s = headroomSummary(hr, h.marketValueUsd ?? 0);
+  const text =
+    s.kind === "none"
+      ? "No clean exit: even a small sale loses 5%+"
+      : s.kind === "beyond-cap"
+        ? `Room to sell over ${usd(s.okUsd, { compact: true })} at once`
+        : s.kind === "room"
+          ? `Room to sell ${usd(s.okUsd, { compact: true })} at once${s.multiple && s.multiple >= 1.5 && s.multiple < 100 ? ` (${s.multiple >= 10 ? Math.round(s.multiple) : s.multiple.toFixed(1)}× this)` : ""}`
+          : `Only the first ${usd(s.okUsd, { compact: true })} sells cleanly`;
+  const tone = s.kind === "none" || s.kind === "partial" ? "var(--color-thin)" : "var(--color-solid)";
+  return (
+    <p className="mt-1 text-caption" title="Largest single sale that keeps at least 95% of its screen value, measured with live Jupiter quotes">
+      <span style={{ color: tone }}>{text}</span> <span className="text-muted">· keeps 95%+</span>{" "}
+      <SourceChip id={hr.sourceId} sources={sources} />
+    </p>
   );
 }
 
@@ -257,6 +297,23 @@ function Evidence({ h, sources }: { h: Holding; sources: Map<string, Source> }) 
     ]);
   }
   if (h.exit.route.length) rows.push(["Route", h.exit.route.join(" → "), h.exit.sourceId]);
+  if (h.headroom) {
+    const hr = h.headroom;
+    rows.push([
+      "Largest sale keeping 95%+",
+      hr.okUsd === null
+        ? `none: even ${usd(hr.failUsd)} kept less`
+        : hr.capped
+          ? `more than ${usd(hr.okUsd, { compact: true })} (we stop measuring there)`
+          : `between ${usd(hr.okUsd, { compact: true })} and ${usd(hr.failUsd, { compact: true })}`,
+      hr.sourceId,
+    ]);
+    rows.push([
+      "Sizes quoted",
+      hr.probes.map((p) => `${usd(p.sizeUsd, { compact: true })} → ${p.ratio === null ? "failed" : pct(Math.min(1, p.ratio), 1)}`).join(" · "),
+      hr.sourceId,
+    ]);
+  }
   if (h.liquidityUsd !== null) rows.push(["Liquidity across all pools", usd(h.liquidityUsd), h.priceSourceId]);
   if (h.topPool)
     rows.push([
@@ -297,22 +354,6 @@ function Evidence({ h, sources }: { h: Holding; sources: Map<string, Source> }) 
         </ul>
       )}
     </div>
-  );
-}
-
-function SourceChip({ id, sources }: { id: string | null; sources: Map<string, Source> }) {
-  if (!id) return null;
-  const s = sources.get(id);
-  if (!s) return null;
-  const short = s.provider === "coingecko" ? "CG" : s.provider === "geckoterminal" ? "GT" : s.provider === "jupiter" ? "JUP" : "RPC";
-  return (
-    <a
-      href={`#${s.id}`}
-      className="ledger inline-flex items-center rounded border border-line px-1 text-[0.6875rem] leading-4 text-muted no-underline align-middle hover:border-accent hover:text-accent"
-      title={`${s.label} · ${s.endpoint} · ${s.fetchedAt}`}
-    >
-      {short}
-    </a>
   );
 }
 

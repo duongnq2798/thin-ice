@@ -6,6 +6,10 @@ Your wallet shows balance × last price. That's not what you'd get. Thin Ice pri
 
 Each position is drawn as an ice sheet. Thickness = the share of the screen value you'd keep if you sold it all right now. Width = position size. Every number links to the API call it came from.
 
+It also answers two follow-up questions:
+- **How much room do I have?** For your largest positions, Thin Ice quotes sales at several sizes and reports the largest single sale that still keeps 95% of its value ("Room to sell $29k at once"). Every size shown was actually quoted.
+- **What if winter comes?** Toggle SOL −30% / −50%. Each token moves by its measured sensitivity to SOL over the last 30 days (from CoinGecko price history), and you see what the wallet would be worth, and what it would sell for.
+
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Consumer Apps** track. All code was written from 1 Dec 2026.
 
 _Status: work in progress (2 Dec 2026). Screenshots, live URL and demo video will be added before submission._
@@ -16,12 +20,14 @@ _Status: work in progress (2 Dec 2026). Screenshots, live URL and demo video wil
 | Holdings, already priced (with Analyst key) | `/onchain/wallets/{address}/balances?networks=solana` |
 | Market price, liquidity, top pool for each token | `/onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` |
 | Mint / freeze authority, GT Score, holder concentration, creator holdings | `/onchain/networks/solana/tokens/{address}/info` |
+| Each token's 30-day price history (4-hour candles) for the winter scenario | `/onchain/networks/solana/tokens/{address}/ohlcv/hour?aggregate=4` |
+| SOL's 30-day hourly price, the winter baseline | `/coins/solana/market_chart?vs_currency=usd&days=30` |
 
 Attribution: "Data by CoinGecko API" on every data screen and in the footer.
 
 ## How Solana is used
 - Reads any wallet's SOL, SPL and Token-2022 balances (CoinGecko wallet balances, or Solana RPC `getTokenAccountsByOwner` as a fallback).
-- Asks Jupiter, Solana's swap aggregator, for an executable quote to sell each position into USDC.
+- Asks Jupiter, Solana's swap aggregator, for an executable quote to sell each position into USDC, and for quotes at several sizes to measure headroom.
 - _Planned:_ connect a wallet and step a position onto solid ground with a Jupiter swap **you sign** in your own wallet.
 
 ## Run it
@@ -34,6 +40,6 @@ pnpm test                    # unit tests
 Without a key the app runs in a clearly labelled development mode on GeckoTerminal's keyless API.
 
 ## Honesty
-- Ice states and flags are **Thin Ice estimates**, not CoinGecko fields, and the UI says so.
+- Ice states, flags, headroom and the winter scenario are **Thin Ice estimates**, not CoinGecko fields, and the UI says so.
 - Quotes are point-in-time; each shows when it was taken. See `/limits` in the app.
 - Read-only: no signature is needed to build a report, and nothing is stored.
