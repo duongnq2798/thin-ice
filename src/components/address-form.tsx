@@ -16,7 +16,7 @@ export function AddressForm({ autoFocus = false, initial = "" }: { autoFocus?: b
     e.preventDefault();
     const a = value.trim();
     if (!ADDRESS_RE.test(a)) {
-      setError("That doesn't look like a Solana address. It's 32–44 letters and numbers, like the one in your wallet's Receive screen.");
+      setError("That doesn't look like a Solana address. It's 32–44 letters and numbers, like the one in your wallet's Receive screen or a token's page.");
       return;
     }
     setError(null);
@@ -26,7 +26,7 @@ export function AddressForm({ autoFocus = false, initial = "" }: { autoFocus?: b
   return (
     <form onSubmit={submit} className="w-full max-w-2xl" noValidate>
       <label htmlFor={id} className="block text-small text-muted mb-2">
-        Solana wallet address (read-only, nothing to sign)
+        Solana wallet or token address (read-only, nothing to sign)
       </label>
       <div className="flex flex-col sm:flex-row gap-3">
         <input
@@ -37,7 +37,7 @@ export function AddressForm({ autoFocus = false, initial = "" }: { autoFocus?: b
           spellCheck={false}
           autoComplete="off"
           inputMode="text"
-          placeholder="Paste an address…"
+          placeholder="Paste a wallet or token address…"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-err` : undefined}
           className="ledger w-full sm:flex-1 min-w-0 h-14 shrink-0 rounded-pill border border-line-strong bg-surface px-5 text-small sm:text-body text-ink placeholder:text-muted focus:border-accent"

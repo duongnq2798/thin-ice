@@ -177,7 +177,7 @@ export function ConnectButton() {
           href="https://phantom.com/download"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent"
+          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent"
         >
           Get a Solana wallet ↗
         </a>

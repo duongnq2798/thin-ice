@@ -320,3 +320,52 @@ export async function solHistory30d(log: SourceLog): Promise<{ prices: Array<[nu
   const src = log.add("coingecko", "CoinGecko · SOL price history (hourly, 30 days)", "/coins/solana/market_chart?days=30");
   return { prices: [...(res.prices ?? [])].sort((a, b) => a[0] - b[0]), sourceId: src.id };
 }
+
+/* ---------------- Holders (token page) ---------------- */
+
+export interface TopHolder {
+  rank: number;
+  /** Holder address as CoinGecko reports it. */
+  address: string;
+  /** Untrusted label from CoinGecko, often null. */
+  label: string | null;
+  amount: string;
+  pct: number | null;
+  valueUsd: number | null;
+}
+
+/** Top 10 holders of a token. Not available in keyless dev mode. */
+export async function topHolders(mint: string, log: SourceLog): Promise<{ holders: TopHolder[]; updatedAt: string | null; sourceId: string }> {
+  const mode = dataMode();
+  if (mode === "dev-keyless") throw new Error("Top holders need a CoinGecko key");
+  const res = await onchain<{
+    data: { attributes: { last_updated_at?: string | null; holders: Array<{ rank: number; address: string; label: string | null; amount: string; percentage: string | null; value: string | null }> } };
+  }>(`/networks/solana/tokens/${mint}/top_holders`, 5 * 60_000);
+  const src = log.add("coingecko", "CoinGecko · top token holders", "/onchain/networks/solana/tokens/{address}/top_holders");
+  const a = res.data.attributes;
+  return {
+    holders: (a.holders ?? []).map((h) => ({
+      rank: h.rank,
+      address: h.address,
+      label: h.label,
+      amount: h.amount,
+      pct: num(h.percentage),
+      valueUsd: num(h.value),
+    })),
+    updatedAt: a.last_updated_at ?? null,
+    sourceId: src.id,
+  };
+}
+
+/** Daily holder counts for the last 30 days, ascending. Not available in keyless dev mode. */
+export async function holdersChart(mint: string, log: SourceLog): Promise<{ points: Array<[string, number]>; sourceId: string }> {
+  const mode = dataMode();
+  if (mode === "dev-keyless") throw new Error("Holder history needs a CoinGecko key");
+  const res = await onchain<{ data: { attributes: { token_holders_list: Array<[string, number]> } } }>(
+    `/networks/solana/tokens/${mint}/holders_chart?days=30`,
+    30 * 60_000,
+  );
+  const src = log.add("coingecko", "CoinGecko · holder count, 30 days", "/onchain/networks/solana/tokens/{address}/holders_chart?days=30");
+  const points = (res.data?.attributes?.token_holders_list ?? []).filter((p) => typeof p[1] === "number").sort((a, b) => a[0].localeCompare(b[0]));
+  return { points, sourceId: src.id };
+}

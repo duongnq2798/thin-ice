@@ -1,30 +1,50 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ReportView } from "@/components/report-view";
 import { buildReport, ReportError } from "@/lib/report";
+import { isValidSolanaAddress } from "@/lib/solana-rpc";
+import { isMintAccount } from "@/lib/token-report";
 
-export const metadata: Metadata = { title: "Ice report · Thin Ice" };
+const nftParam = (v: string | string[] | undefined) => (typeof v === "string" && isValidSolanaAddress(v) ? v : null);
 
-export default function WalletPage({ params }: PageProps<"/w/[address]">) {
+export async function generateMetadata({ params, searchParams }: PageProps<"/w/[address]">): Promise<Metadata> {
+  const address = decodeURIComponent((await params).address);
+  if (!isValidSolanaAddress(address)) return { title: "Ice report · Thin Ice" };
+  const nft = nftParam((await searchParams).nft);
+  const card = `/api/card?address=${address}${nft ? `&nft=${nft}` : ""}`;
+  const title = "How thick is this wallet's ice? · Thin Ice";
+  const description = "Market value from CoinGecko next to what live Jupiter quotes would actually pay, position by position.";
+  return {
+    title: "Ice report · Thin Ice",
+    openGraph: { title, description, images: [{ url: card, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [card] },
+  };
+}
+
+export default function WalletPage({ params, searchParams }: PageProps<"/w/[address]">) {
   return (
     <Suspense fallback={<ReportSkeleton />}>
-      <Report params={params} />
+      <Report params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Report({ params }: { params: PageProps<"/w/[address]">["params"] }) {
-  const { address } = await params;
+async function Report({ params, searchParams }: Pick<PageProps<"/w/[address]">, "params" | "searchParams">) {
+  const address = decodeURIComponent((await params).address);
+  const nft = nftParam((await searchParams).nft);
   await connection(); // live market data: always rendered at request time
+  // A token mint pasted into the wallet box gets the token page instead.
+  if (isValidSolanaAddress(address) && (await isMintAccount(address).catch(() => false))) redirect(`/t/${address}`);
   let result: { ok: true; report: Awaited<ReturnType<typeof buildReport>> } | { ok: false; error: unknown };
   try {
-    result = { ok: true, report: await buildReport(decodeURIComponent(address)) };
+    result = { ok: true, report: await buildReport(address) };
   } catch (error) {
     result = { ok: false, error };
   }
-  if (result.ok) return <ReportView report={result.report} />;
+  if (result.ok) return <ReportView report={result.report} nft={nft} />;
   {
     const e = result.error;
     const known = e instanceof ReportError;

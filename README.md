@@ -1,6 +1,6 @@
 # Thin Ice
 
-**What would your Solana wallet really sell for?**
+**What would your Solana wallet, or any Solana token, really sell for?**
 
 Your wallet shows balance × last price. That's not what you'd get. Thin Ice prices every holding twice: the **market price from the CoinGecko API**, and a **live Jupiter quote** to sell your whole balance into USDC. The gap is your thin ice.
 
@@ -9,6 +9,14 @@ Each position is drawn as an ice sheet. Thickness = the share of the screen valu
 It also answers two follow-up questions:
 - **How much room do I have?** For your largest positions, Thin Ice quotes sales at several sizes and reports the largest single sale that still keeps 95% of its value ("Room to sell $29k at once"). Every size shown was actually quoted.
 - **What if winter comes?** Toggle SOL −30% / −50%. Each token moves by its measured sensitivity to SOL over the last 30 days (from CoinGecko price history), and you see what the wallet would be worth, and what it would sell for.
+
+Paste a **token** address instead and you get the ice under that token:
+- **The depth ladder**: live quotes to sell $100, $1k, $10k, $100k and $1M of it into USDC, each drawn as an ice sheet that gets wider and thinner.
+- **Clean exit**: the largest single sale that keeps 95%, bracketed by real quotes.
+- **If the biggest wallet sold**: CoinGecko's top holders, each checked on chain (programs such as pools, vaults and locks are skipped, as are holders labelled LP, lock, vesting or burn). Jupiter then quotes selling the largest ordinary wallet's whole balance at once. It is a quote, not a prediction, and the page says so.
+- Holder count over 30 days, safety facts, and the token's sensitivity to SOL.
+
+**Share card**: every wallet and token page makes a 1200×630 card (also its `og:image`) with the same numbers, sources and time printed on it. Wallets can add one **NFT sticker**, chosen only from NFTs the wallet holds in verified collections that CoinGecko lists (with the floor price), so airdropped spam never qualifies. NFT images are fetched and re-encoded on the server; the reader's browser never loads them from third-party hosts.
 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Consumer Apps** track. All code was written from 1 Dec 2026.
 
@@ -24,11 +32,15 @@ _Status: work in progress (Dec 2026). Screenshots and demo video will be added b
 | Mint / freeze authority, GT Score, holder concentration, creator holdings | `/onchain/networks/solana/tokens/{address}/info` |
 | Each token's 30-day price history (4-hour candles) for the winter scenario | `/onchain/networks/solana/tokens/{address}/ohlcv/hour?aggregate=4` |
 | SOL's 30-day hourly price, the winter baseline | `/coins/solana/market_chart?vs_currency=usd&days=30` |
+| Token page: top 10 holders (for the biggest-wallet quote) | `/onchain/networks/solana/tokens/{address}/top_holders` |
+| Token page: holder count over 30 days | `/onchain/networks/solana/tokens/{address}/holders_chart?days=30` |
+| NFT stickers: Solana collections with floor prices and images | `/nfts/markets?asset_platform_id=solana` |
 
 Attribution: "Data by CoinGecko API" on every data screen and in the footer.
 
 ## How Solana is used
 - Reads any wallet's SOL, SPL and Token-2022 balances (CoinGecko wallet balances, or Solana RPC `getTokenAccountsByOwner` as a fallback).
+- Tells wallets from tokens with `getAccountInfo` (a mint account opens the token page), classifies top holders with `getMultipleAccounts` (System-owned wallet vs program account), and reads Metaplex Token Metadata to find a wallet's verified-collection NFTs.
 - Asks Jupiter, Solana's swap aggregator, for an executable quote to sell each position into USDC, and for quotes at several sizes to measure headroom.
 - **Step onto solid ground**: connect your wallet (any Wallet Standard wallet: Phantom, Solflare, Backpack…) on your own report, pick an amount (up to your headroom, 25%, 50%, all), see a live quote, then **hold** the button. The server asks Jupiter to build the swap for your wallet only (fee payer and sole signer checked), and **you approve it in your wallet**. The receipt is read back from the chain (`getTransaction`): tokens sold, USDC received, network fee, slot, time, explorer links. Thin Ice never holds keys or funds, and nothing is "done" until the network confirms it.
 
@@ -39,6 +51,8 @@ cp .env.example .env.local   # add COINGECKO_API_KEY
 pnpm dev                     # http://localhost:3000
 pnpm test                    # unit tests
 ```
+
+Public JSON endpoints: `/api/report?address=…` (wallet), `/api/token?mint=…` (token), `/api/card?address=…[&nft=…]` or `/api/card?mint=…` (PNG card).
 Without a key the app runs in a clearly labelled development mode on GeckoTerminal's keyless API.
 
 ## Honesty

@@ -7,10 +7,15 @@ import "./globals.css";
 import { ProofLine } from "@/components/proof-line";
 import { ConnectButton, WalletProvider } from "@/components/wallet";
 
+const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : `http://localhost:${process.env.PORT ?? 3000}`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: "Thin Ice: what your Solana tokens would really sell for",
   description:
-    "Paste a Solana wallet. Thin Ice prices every holding twice: the market price from CoinGecko, and what a live Jupiter quote would actually pay you. See which positions are on thin ice before winter.",
+    "Paste a Solana wallet or token. Thin Ice prices it twice: the market price from CoinGecko, and what a live Jupiter quote would actually pay. See what is on thin ice before winter.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,12 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               aria-label="Thin Ice home"
             >
               <Logo />
-              <span className="font-display text-title leading-none">
+              <span className="font-display text-title leading-none whitespace-nowrap">
                 Thin Ice
               </span>
             </Link>
             <nav className="flex items-center gap-5 text-small text-muted">
-              <Link href="/limits" className="hover:text-ink">
+              <Link href="/limits" className="hover:text-ink hidden sm:inline">
                 How it works
               </Link>
               <ConnectButton />

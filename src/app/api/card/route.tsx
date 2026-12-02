@@ -1,0 +1,288 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ImageResponse } from "next/og";
+import type { NextRequest } from "next/server";
+import { cardSafeText, toCardData } from "@/lib/card";
+import { imageAsDataUri, ownedListedNfts } from "@/lib/nft";
+import { buildReport } from "@/lib/report";
+import { isValidSolanaAddress } from "@/lib/solana-rpc";
+import { tokenHeadline } from "@/lib/token-math";
+import { buildTokenReport, isMintAccount } from "@/lib/token-report";
+import type { IceState } from "@/lib/types";
+import { scenarioMove } from "@/lib/winter";
+
+export const maxDuration = 60;
+
+const C = {
+  snow: "#f3f6f8",
+  white: "#ffffff",
+  ink: "#0b1620",
+  muted: "#4a5966",
+  accent: "#17557f",
+  ice: "#bcd6e7",
+  line: "#d5dee5",
+  water: "#9fb4c3",
+} as const;
+
+const STATE: Record<IceState, { color: string; label: string; bg: string }> = {
+  solid: { color: "#0c6b58", label: "Solid", bg: "#e2f0eb" },
+  firm: { color: "#2c6a7e", label: "Firm", bg: "#e2edf1" },
+  thin: { color: "#8a5300", label: "Thin ice", bg: "#f6ecdb" },
+  cracking: { color: "#a3301c", label: "Cracking", bg: "#f5e1dc" },
+  "open-water": { color: "#56626d", label: "Open water", bg: "#e9edf2" },
+  unpriced: { color: "#56626d", label: "Not measured", bg: "#e9edf2" },
+};
+
+let fontsPromise: Promise<Array<{ name: string; data: Buffer; weight: 400 | 600; style: "normal" }>> | null = null;
+function fonts() {
+  fontsPromise ??= Promise.all(
+    [
+      ["Serif", "instrument-serif-latin-400-normal.woff", 400],
+      ["Inter", "inter-latin-400-normal.woff", 400],
+      ["Inter", "inter-latin-600-normal.woff", 600],
+      ["Mono", "jetbrains-mono-latin-400-normal.woff", 400],
+      ["Mono", "jetbrains-mono-latin-600-normal.woff", 600],
+    ].map(async ([name, file, weight]) => ({
+      name: name as string,
+      data: await readFile(join(process.cwd(), "assets/fonts", file as string)),
+      weight: weight as 400 | 600,
+      style: "normal" as const,
+    })),
+  );
+  return fontsPromise;
+}
+
+const usd = (n: number): string =>
+  Math.abs(n) >= 1e9
+    ? `$${(n / 1e9).toFixed(1)}B`
+    : Math.abs(n) >= 1e6
+    ? `$${(n / 1e6).toFixed(Math.abs(n) >= 1e7 ? 0 : 1)}M`
+    : Math.abs(n) >= 1e4
+      ? `$${Math.round(n / 1e3)}k`
+      : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 });
+
+const keep = (r: number | null) =>
+  r === null ? "n/a" : r < 0.001 ? "<0.1%" : `${(Math.min(r, 1) * 100).toFixed(r >= 0.995 || r < 0.1 ? 0 : 1)}%`;
+/** Ladder sizes: $100, $1k, $10k, $100k, $1M. */
+const size = (n: number) => (n >= 1e6 ? `$${n / 1e6}M` : n >= 1e3 ? `$${n / 1e3}k` : `$${n}`);
+
+const stampOf = (iso: string) => {
+  const when = new Date(iso);
+  return `${when.toUTCString().slice(5, 16)} · ${when.toISOString().slice(11, 16)} UTC`;
+};
+
+interface TileSpec {
+  label: string;
+  value: string;
+  note: string;
+  bg: string;
+  border: string;
+  valueColor?: string;
+}
+interface SlabSpec {
+  top: string;
+  state: IceState;
+  ratio: number;
+}
+interface CardSpec {
+  headline: string;
+  tiles: TileSpec[];
+  slabs: SlabSpec[];
+  id: string;
+  sourcesLine: string;
+  sticker: { src: string; title: string; sub: string } | null;
+}
+
+/**
+ * GET /api/card?address=…&nft=<mint>  → wallet share card
+ * GET /api/card?mint=…                → token share card
+ * 1200×630 PNG. Every number comes from the same report the page shows.
+ */
+export async function GET(req: NextRequest) {
+  const sp = req.nextUrl.searchParams;
+  const mint = sp.get("mint");
+  const address = sp.get("address");
+  const nftMint = sp.get("nft");
+  try {
+    if (mint) {
+      if (!isValidSolanaAddress(mint) || !(await isMintAccount(mint))) return new Response("Not a token mint", { status: 400 });
+      return await render(await tokenCard(mint));
+    }
+    if (!address || !isValidSolanaAddress(address) || (nftMint && !isValidSolanaAddress(nftMint))) {
+      return new Response("Invalid address", { status: 400 });
+    }
+    return await render(await walletCard(address, nftMint));
+  } catch {
+    return new Response("Couldn't build the card right now", { status: 502 });
+  }
+}
+
+async function walletCard(address: string, nftMint: string | null): Promise<CardSpec> {
+  const [report, nfts] = await Promise.all([buildReport(address), nftMint ? ownedListedNfts(address).catch(() => []) : Promise.resolve([])]);
+  const d = toCardData(report);
+  // Only an NFT this wallet holds, from a CoinGecko-listed verified collection, can be the sticker.
+  const nft = nfts.find((n) => n.mint === nftMint) ?? null;
+  const img = nft ? ((await imageAsDataUri(nft.imageUrl)) ?? (await imageAsDataUri(nft.collection.image))) : null;
+  const tone = d.haircutPct >= 0.1 ? STATE.cracking : d.haircutPct >= 0.03 ? STATE.thin : STATE.solid;
+  return {
+    headline: d.headline,
+    tiles: [
+      { label: "On screen", value: usd(d.marketUsd), note: "balance × CoinGecko price", bg: C.white, border: C.line },
+      { label: "If it all sold now", value: usd(d.exitUsd), note: "live Jupiter quotes → USDC", bg: "#e4eff7", border: C.accent },
+      {
+        label: "Lost to thin ice",
+        value: usd(d.haircutUsd),
+        note: d.haircutPct < 0.001 ? "under 0.1% of the screen value" : `${(d.haircutPct * 100).toFixed(d.haircutPct < 0.1 ? 1 : 0)}% of the screen value`,
+        bg: tone.bg,
+        border: tone.color,
+        valueColor: tone.color,
+      },
+      { label: "If SOL fell 30%", value: usd(d.winter30Exit), note: "sell-it-all value, estimated", bg: "#e9edf2", border: C.line },
+    ],
+    slabs: d.slabs.map((s) => ({ top: s.symbol, state: s.state, ratio: s.ratio })),
+    id: d.address,
+    sourcesLine: `${d.dataMode === "dev-keyless" ? "DEV DATA (keyless) · " : ""}Data by CoinGecko API · quotes by Jupiter · ${stampOf(d.generatedAt)}`,
+    sticker:
+      nft && img
+        ? {
+            src: img,
+            title: cardSafeText(nft.name, 22),
+            sub: nft.collection.floorNative !== null ? `floor ${nft.collection.floorNative} ${nft.collection.nativeSymbol} · CoinGecko` : "CoinGecko-listed",
+          }
+        : null,
+  };
+}
+
+async function tokenCard(mint: string): Promise<CardSpec> {
+  const t = await buildTokenReport(mint);
+  const symbol = cardSafeText(t.symbol, 12);
+  const rung = (size: number) => t.ladder.find((s) => s.sizeUsd === size);
+  const hr = t.headroom;
+  const logo = await imageAsDataUri(t.logo);
+  const ladderTile = (sz: number, label: string): TileSpec => {
+    const s = rung(sz);
+    const st = STATE[s?.state ?? "unpriced"];
+    return {
+      label,
+      value: s?.status === "no-route" ? "No buyer" : keep(s?.ratio ?? null),
+      note: s?.outUsd != null ? `${size(sz)} →${usd(s.outUsd)} USDC` : "quote failed",
+      bg: st.bg,
+      border: st.color,
+      valueColor: st.color,
+    };
+  };
+  const fourth: TileSpec =
+    t.whale && t.whale.ratio !== null
+      ? {
+          label: "Top wallet sells it all",
+          value: keep(t.whale.ratio),
+          note: `kept of ${usd(t.whale.valueUsd)} · it holds ${t.whale.holder.pct?.toFixed(1) ?? "?"}%`,
+          bg: t.whale.ratio < 0.5 ? STATE.cracking.bg : "#e9edf2",
+          border: t.whale.ratio < 0.5 ? STATE.cracking.color : C.line,
+          valueColor: t.whale.ratio < 0.5 ? STATE.cracking.color : undefined,
+        }
+      : {
+          label: "If SOL fell 30%",
+          value: t.beta ? `${(scenarioMove(t.beta.value, 0.3) * 100).toFixed(0)}%` : "n/a",
+          note: t.beta?.source === "measured" ? "price move, from 30-day history" : "price move, assumed 1:1",
+          bg: "#e9edf2",
+          border: C.line,
+        };
+  return {
+    headline: tokenHeadline(symbol, { okUsd: hr.okUsd, capped: hr.capped }, usd),
+    tiles: [
+      ladderTile(1_000, `Sell $1k of ${symbol}`),
+      ladderTile(100_000, "Sell $100k at once"),
+      {
+        label: "Clean exit, one sale",
+        value: hr.okUsd === null ? "none" : `${hr.capped ? "> " : ""}${usd(hr.okUsd)}`,
+        note: "largest sale keeping 95%+",
+        bg: "#e4eff7",
+        border: C.accent,
+      },
+      fourth,
+    ],
+    slabs: t.ladder.map((s) => ({ top: size(s.sizeUsd), state: s.state, ratio: Math.max(0, Math.min(1, s.ratio ?? 0)) })),
+    id: t.mint,
+    sourcesLine: `${t.dataMode === "dev-keyless" ? "DEV DATA (keyless) · " : ""}Price & holders by CoinGecko API · quotes by Jupiter · ${stampOf(t.generatedAt)}`,
+    sticker: logo ? { src: logo, title: symbol, sub: t.priceUsd ? `CoinGecko price ${priceText(t.priceUsd)}` : "CoinGecko" } : null,
+  };
+}
+
+function priceText(p: number) {
+  return p >= 1 ? `$${p.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${p.toPrecision(3)}`;
+}
+
+async function render(c: CardSpec) {
+  const long = c.headline.length > 34;
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.snow, padding: "44px 56px 36px", fontFamily: "Inter", color: C.ink, position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <svg width="34" height="34" viewBox="0 0 28 28">
+            <path d="M3 20.5 L25 20.5 L23 24 L5 24 Z" fill={C.accent} />
+            <path d="M5 14 L23 14 L21.5 17.5 L6.5 17.5 Z" fill={C.accent} opacity="0.7" />
+            <path d="M7 7.5 L13 7.5 L12 11 L8 11 Z M14.5 7.5 L21 7.5 L20 11 L13.6 11 Z" fill={C.accent} opacity="0.45" />
+          </svg>
+          <div style={{ fontFamily: "Serif", fontSize: 34 }}>Thin Ice</div>
+          <div style={{ fontFamily: "Mono", fontSize: 16, color: C.muted, marginLeft: 10 }}>How thick is the ice?</div>
+        </div>
+
+        <div style={{ display: "flex", fontFamily: "Serif", fontSize: long ? 52 : 60, lineHeight: 1.05, marginTop: 22, maxWidth: c.sticker ? 860 : 1040, letterSpacing: -1 }}>
+          {c.headline}
+        </div>
+
+        <div style={{ display: "flex", gap: 16, marginTop: 26 }}>
+          {c.tiles.map((t, i) => (
+            <div key={i} style={{ display: "flex", flexDirection: "column", width: 260, padding: "18px 20px", background: t.bg, border: `2px solid ${t.border}`, borderRadius: 22 }}>
+              <span style={{ fontSize: 17, color: C.muted }}>{t.label}</span>
+              <span style={{ fontFamily: "Mono", fontWeight: 600, fontSize: 38, marginTop: 6, color: t.valueColor ?? C.ink, letterSpacing: -1 }}>{t.value}</span>
+              <span style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{t.note}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", gap: 14, marginTop: 24, alignItems: "flex-end" }}>
+          {c.slabs.map((s, i) => (
+            <div key={i} style={{ display: "flex", flexDirection: "column", width: c.slabs.length > 5 ? 160 : 196 }}>
+              <div style={{ display: "flex", height: 52, alignItems: "flex-end" }}>
+                <div style={{ display: "flex", width: "100%", height: 8 + Math.round(40 * s.ratio), background: C.ice, borderTop: `4px solid ${STATE[s.state].color}`, borderRadius: 4 }} />
+              </div>
+              <div style={{ display: "flex", height: 3, background: C.water, marginTop: 3, borderRadius: 2 }} />
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: "Mono", fontSize: 17 }}>
+                <span style={{ fontWeight: 600 }}>{s.top}</span>
+                <span style={{ color: STATE[s.state].color }}>{Math.round(s.ratio * 100)}%</span>
+              </div>
+              <div style={{ display: "flex", fontSize: 13, color: C.muted }}>{STATE[s.state].label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", fontFamily: "Mono", fontSize: 15, color: C.muted }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ color: C.ink }}>{c.id}</span>
+            <span>{c.sourcesLine}</span>
+          </div>
+          <span style={{ color: C.accent }}>thin-ice-phi.vercel.app</span>
+        </div>
+
+        {c.sticker && (
+          <div style={{ position: "absolute", top: 20, right: 60, display: "flex", flexDirection: "column", alignItems: "center", transform: "rotate(5deg)" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.sticker.src} width={128} height={128} style={{ borderRadius: 999, border: `6px solid ${C.white}`, boxShadow: "0 10px 28px rgba(11,22,32,0.22)", objectFit: "cover" }} alt="" />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: -12, background: C.white, borderRadius: 999, padding: "4px 14px", boxShadow: "0 4px 12px rgba(11,22,32,0.12)" }}>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{c.sticker.title}</span>
+              <span style={{ fontFamily: "Mono", fontSize: 12, color: C.muted }}>{c.sticker.sub}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    ),
+    {
+      width: 1200,
+      height: 630,
+      fonts: await fonts(),
+      headers: { "cache-control": "public, max-age=300, s-maxage=600, stale-while-revalidate=600" },
+    },
+  );
+}

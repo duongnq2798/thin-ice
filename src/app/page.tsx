@@ -12,6 +12,13 @@ const LEGEND: Array<{ state: IceState; ratio: number; range: string }> = [
   { state: "open-water", ratio: 0, range: `< ${ICE_THRESHOLDS.cracking * 100}% or no buyer` },
 ];
 
+/** Public token mints, for trying the token page. Data shown for them is live, never stored. */
+const EXAMPLE_TOKENS = [
+  { symbol: "BONK", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
+  { symbol: "JUP", mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
+  { symbol: "WIF", mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
+];
+
 export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -24,7 +31,18 @@ export default function Home() {
         </p>
         <div className="mt-10">
           <AddressForm autoFocus />
-          <p className="mt-3 text-small text-muted">Read-only. Nothing to connect or sign. Takes about 5 seconds.</p>
+          <p className="mt-3 text-small text-muted">
+            Read-only. Nothing to connect or sign. Takes about 5 seconds. A token address shows how much of it the market can
+            absorb, from a $100 sale to $1M.
+          </p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-small text-muted">
+            Try a token:
+            {EXAMPLE_TOKENS.map((t) => (
+              <Link key={t.mint} href={`/t/${t.mint}`} className="ledger rounded-pill border border-line-strong px-3 py-1 text-ink hover:border-accent">
+                {t.symbol}
+              </Link>
+            ))}
+          </p>
         </div>
       </section>
 

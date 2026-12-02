@@ -1,6 +1,8 @@
 export function usd(n: number | null | undefined, opts: { compact?: boolean } = {}): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
   const abs = Math.abs(n);
+  if (opts.compact && abs >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(abs >= 10_000_000_000 ? 0 : 1)}B`;
+  if (opts.compact && abs >= 100 && abs < 10_000) return `$${Math.round(n).toLocaleString("en-US")}`;
   if (opts.compact && abs >= 1_000_000) return `$${(n / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
   if (opts.compact && abs >= 10_000) return `$${(n / 1_000).toFixed(0)}k`;
   if (abs >= 1) return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: abs >= 1000 ? 0 : 2 });

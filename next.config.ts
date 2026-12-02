@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Share-card fonts are read from disk at request time.
+  outputFileTracingIncludes: { "/api/card": ["./assets/fonts/**"] },
   turbopack: {
     rules: {
       "*.css": {

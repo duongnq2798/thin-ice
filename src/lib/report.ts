@@ -10,6 +10,7 @@ import {
   WSOL,
   type TokenInfo,
 } from "./coingecko";
+import { cached } from "./http";
 import { classifyIce, deriveFlags, dollarsAtRisk, DUST_USD, STABLECOIN_MINTS } from "./ice";
 import { HEADROOM_POSITIONS, HEADROOM_TARGET, rawForUsd, searchHeadroom, type Probe } from "./headroom";
 import { JUPITER_QUOTE_ENDPOINT, quoteToUsdc } from "./jupiter";
@@ -42,8 +43,13 @@ export class ReportError extends Error {
   }
 }
 
+/** One report per wallet per minute, shared by the page, its share card and the API (failures are not cached). */
 export async function buildReport(address: string): Promise<Report> {
   if (!isValidSolanaAddress(address)) throw new ReportError("invalid-address", "That doesn't look like a Solana address.");
+  return cached(`report:${address}`, 60_000, () => build(address));
+}
+
+async function build(address: string): Promise<Report> {
 
   const log = new SourceLog();
   const warnings: string[] = [];

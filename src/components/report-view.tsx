@@ -4,14 +4,16 @@ import { amount, groupAddress, pct, price, usd } from "@/lib/format";
 import type { Flag, Holding, IceState, Report, Source } from "@/lib/types";
 import { IceSlab, STATE_COLOR } from "./ice-slab";
 import { OwnerBanner } from "./owner-banner";
+import { SharePanel } from "./share-panel";
 import { SourceChip } from "./source-chip";
+import { SourcesXray } from "./sources-xray";
 import { StepToSolid } from "./step-to-solid";
 import { Untrusted } from "./untrusted";
 import { WinterPanel } from "./winter-panel";
 
 const ORDER: IceState[] = ["cracking", "open-water", "thin", "firm", "solid", "unpriced"];
 
-export function ReportView({ report }: { report: Report }) {
+export function ReportView({ report, nft = null }: { report: Report; nft?: string | null }) {
   const sources = new Map(report.sources.map((s) => [s.id, s]));
   const { totals } = report;
   const maxValue = Math.max(1, ...report.holdings.map((h) => h.marketValueUsd ?? 0));
@@ -138,7 +140,27 @@ export function ReportView({ report }: { report: Report }) {
         />
       )}
 
-      <SourcesXray report={report} />
+      <SharePanel
+        kind="wallet"
+        id={report.address}
+        initialNft={nft}
+        shareText={
+          atRisk.length === 0
+            ? `How thick is my ice? Solid: I could sell it all for about what the screen says.`
+            : `How thick is my ice? ${atRisk.length} of ${report.holdings.length} positions are on thin ice.`
+        }
+      />
+
+      <SourcesXray
+        sources={report.sources}
+        intro={
+          <>
+            Report built {new Date(report.generatedAt).toUTCString()}. Holdings read from{" "}
+            {report.holdingsSource === "solana-rpc" ? "Solana RPC" : "the CoinGecko wallet balances endpoint"}. Quotes are
+            point-in-time and change with the market.
+          </>
+        }
+      />
     </div>
   );
 }
@@ -372,42 +394,5 @@ function Evidence({ h, sources }: { h: Holding; sources: Map<string, Source> }) 
         </ul>
       )}
     </div>
-  );
-}
-
-function SourcesXray({ report }: { report: Report }) {
-  // Collapse repeated endpoints into one line each, keeping every id as an anchor target.
-  const groups = new Map<string, Source[]>();
-  for (const s of report.sources) {
-    const k = `${s.provider}|${s.label}|${s.endpoint}`;
-    groups.set(k, [...(groups.get(k) ?? []), s]);
-  }
-  return (
-    <section aria-labelledby="xray" className="mt-16">
-      <h2 id="xray" className="font-display text-h2 border-b border-line pb-3">
-        Where every number came from
-      </h2>
-      <p className="mt-3 text-small text-muted max-w-[65ch]">
-        Report built {new Date(report.generatedAt).toUTCString()}. Holdings read from{" "}
-        {report.holdingsSource === "solana-rpc" ? "Solana RPC" : "the CoinGecko wallet balances endpoint"}. Quotes are
-        point-in-time and change with the market.
-      </p>
-      <ul className="mt-6 divide-y divide-line rounded-card border border-line bg-surface">
-        {[...groups.values()].map((list) => (
-          <li key={list[0].id} className="px-4 py-3 grid gap-1 sm:grid-cols-[1fr_auto] text-small">
-            <div>
-              {list.map((s) => (
-                <span key={s.id} id={s.id} />
-              ))}
-              <p className="text-ink">{list[0].label}</p>
-              <p className="ledger text-caption text-muted break-all">{list[0].endpoint}</p>
-            </div>
-            <p className="ledger text-caption text-muted sm:text-right">
-              {list.length} call{list.length > 1 ? "s" : ""} · {list[0].fetchedAt.slice(11, 19)} UTC
-            </p>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
