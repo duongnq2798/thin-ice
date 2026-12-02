@@ -1,0 +1,83 @@
+export type Provider = "coingecko" | "geckoterminal" | "jupiter" | "solana-rpc";
+
+/** Where a number came from. Every figure in the UI links back to one of these. */
+export interface Source {
+  id: string;
+  provider: Provider;
+  /** Human label, e.g. "CoinGecko · onchain token data" */
+  label: string;
+  /** API path without host or key, e.g. /onchain/networks/solana/tokens/multi/{addresses} */
+  endpoint: string;
+  fetchedAt: string;
+}
+
+export type IceState = "solid" | "firm" | "thin" | "cracking" | "open-water" | "unpriced";
+
+export type FlagSeverity = "info" | "warn" | "danger";
+
+export interface Flag {
+  id: string;
+  severity: FlagSeverity;
+  title: string;
+  detail: string;
+  sourceId: string;
+}
+
+export interface ExitQuote {
+  fraction: number;
+  amountRaw: string;
+  outUsd: number | null;
+  /** outUsd / (amount × market price) */
+  ratio: number | null;
+  priceImpactPct: number | null;
+  route: string[];
+  status: "ok" | "no-route" | "error" | "is-usdc" | "skipped";
+  error?: string;
+  sourceId: string;
+}
+
+export interface Holding {
+  mint: string;
+  /** Untrusted (comes from chain metadata) */
+  symbol: string;
+  /** Untrusted */
+  name: string;
+  decimals: number;
+  logo: string | null;
+  isNativeSol: boolean;
+  amount: number;
+  amountRaw: string;
+  priceUsd: number | null;
+  priceChange24hPct: number | null;
+  marketValueUsd: number | null;
+  priceSourceId: string | null;
+  exit: ExitQuote;
+  partialExit: ExitQuote | null;
+  state: IceState;
+  liquidityUsd: number | null;
+  topPool: { address: string; name: string; dex: string; createdAt: string | null } | null;
+  gtScore: number | null;
+  holders: { count: number | null; top10Pct: number | null } | null;
+  mintAuthority: boolean | null;
+  freezeAuthority: boolean | null;
+  flags: Flag[];
+}
+
+export interface Report {
+  address: string;
+  generatedAt: string;
+  dataMode: "coingecko-pro" | "coingecko-demo" | "dev-keyless";
+  holdingsSource: "coingecko-wallet-balances" | "solana-rpc";
+  totals: {
+    marketUsd: number;
+    exitUsd: number;
+    haircutUsd: number;
+    haircutPct: number;
+    unpricedCount: number;
+    dustCount: number;
+  };
+  counts: Record<IceState, number>;
+  holdings: Holding[];
+  sources: Source[];
+  warnings: string[];
+}
