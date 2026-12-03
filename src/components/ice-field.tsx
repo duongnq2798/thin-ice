@@ -20,9 +20,9 @@ const HORIZON = 92;
 
 /** Three rows in perspective: the two most-trending tokens in front. */
 const ROWS = [
-  { y: 338, scale: 1, xs: [0.27, 0.72] },
-  { y: 238, scale: 0.78, xs: [0.15, 0.5, 0.85] },
-  { y: 152, scale: 0.6, xs: [0.2, 0.52, 0.82] },
+  { y: 345, scale: 1, xs: [0.27, 0.72] },
+  { y: 250, scale: 0.78, xs: [0.15, 0.5, 0.85] },
+  { y: 148, scale: 0.6, xs: [0.2, 0.52, 0.82] },
 ];
 
 function seeded(seed: string) {

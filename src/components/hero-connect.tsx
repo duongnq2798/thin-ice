@@ -13,12 +13,20 @@ export function HeroConnect() {
   const { wallets, address, status, error, connect } = useWallet();
   const router = useRouter();
   const [wanted, setWanted] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- wallets only exist in the browser; don't claim "no wallet" before we can know
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (wanted && address) router.push(`/w/${address}`);
   }, [wanted, address, router]);
 
-  let content: React.ReactNode = null;
+  let content: React.ReactNode = mounted && (
+    <span className="text-small text-muted">No wallet extension in this browser: paste any address above, or try a public wallet below.</span>
+  );
   if (address) {
     content = (
       <Link href={`/w/${address}`} className="inline-flex h-11 items-center gap-2 rounded-pill border border-accent px-5 text-small font-medium text-accent hover:bg-accent-soft">
