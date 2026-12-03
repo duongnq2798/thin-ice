@@ -45,7 +45,7 @@ export default function Home() {
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <section className="grid gap-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-12">
         <div>
-          <p className="ledger text-caption text-muted">Winter is coming. Position accordingly.</p>
+          <p className="ledger text-caption text-muted">Winter is coming to Solana. How thick is your ice?</p>
           <h1 className="mt-4 font-display text-h1 text-ink">What would your wallet really sell for?</h1>
           <p className="mt-5 text-lead text-muted max-w-[52ch]">
             Your wallet multiplies balance × last price. Thin Ice asks the market instead: a live Jupiter quote to sell
