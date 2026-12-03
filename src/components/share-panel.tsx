@@ -129,14 +129,9 @@ export function SharePanel({
               </span>
             </div>
             <p className="mt-3 text-caption text-muted">
-              The link is also a Solana Blink: in Blink-aware clients it unfolds into a &ldquo;Check the ice&rdquo; card anyone can press, read-only.{" "}
-              <a
-                href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${origin}/api/actions/ice/a/${id}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent underline underline-offset-2"
-              >
-                Preview the Blink ↗
+              The link is also a Solana Action: Action-aware clients unfold it into a read-only &ldquo;Check the ice&rdquo; card.{" "}
+              <a href="/check" className="text-accent underline underline-offset-2">
+                See how the Blink works
               </a>
             </p>
           </div>

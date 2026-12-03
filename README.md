@@ -16,7 +16,9 @@ Paste a **token** address instead and you get the ice under that token:
 - **If the biggest wallet sold**: CoinGecko's top holders, each checked on chain (programs such as pools, vaults and locks are skipped, as are holders labelled LP, lock, vesting or burn). Jupiter then quotes selling the largest ordinary wallet's whole balance at once. It is a quote, not a prediction, and the page says so.
 - Holder count over 30 days, safety facts, and the token's sensitivity to SOL.
 
-**The ice right now**: the home page draws the top 8 trending Solana tokens on CoinGecko, each as an ice sheet from one live Jupiter quote to sell $10k of it (refreshed every 5 minutes). Below the input, two public wallets to try, labelled with Solscan's public account labels (Jupiter Community Cold Wallet, Binance 3).
+**The ice right now**: the home page opens on a live sea of ice. The top 8 trending Solana tokens on CoinGecko float as floes: each floe's **thickness** is what one live Jupiter quote to sell $10k of it keeps, its **size** is the pool liquidity, and cracking floes break apart (open water has no floe at all). Switch to a **$100k sale** and watch which ones crack. Both views are real quotes, refreshed every 5 minutes. **Connect a wallet** right there and you land on your own report. Below, two public wallets to try, labelled with Solscan's public account labels (Jupiter Community Cold Wallet, Binance 3).
+
+**Check the ice from a link (Solana Blink)**: Thin Ice is also a [Solana Action](https://solana.com/docs/advanced/actions). `/actions.json` maps `/check` and every shared `/w/…` and `/t/…` link to a read-only Action: press "Check my wallet" or paste any address, and the answer (screen value, sold-now value, what a $10k sale keeps, the biggest-wallet quote) comes back inline, with a button to the full report. It never returns a transaction. Dialect's Blink registry and dial.to have been offline since November 2026, so `/check` renders the Action itself by calling the same public `GET`/`POST` endpoints a Blink client uses.
 
 **Share card**: every wallet and token page makes a 1200×630 card (also its `og:image`) with the same numbers, sources and time printed on it. Wallets can add one **NFT sticker**, chosen only from NFTs the wallet holds in verified collections that CoinGecko lists (with the floor price), so airdropped spam never qualifies. Four colour themes (Snow, Polar night, Aurora, Ember), each contrast-tested; ice-state colours keep their meaning in all of them, and the theme travels with the shared link. NFT images are fetched and re-encoded on the server; the reader's browser never loads them from third-party hosts.
 
@@ -41,13 +43,14 @@ Paste a **token** address instead and you get the ice under that token:
 | Token page: top 10 holders (for the biggest-wallet quote) | `/onchain/networks/solana/tokens/{address}/top_holders` |
 | Token page: holder count over 30 days | `/onchain/networks/solana/tokens/{address}/holders_chart?days=30` |
 | NFT stickers: Solana collections with floor prices and images | `/nfts/markets?asset_platform_id=solana` |
-| Home page live field: trending Solana tokens | `/onchain/networks/solana/trending_pools?include=base_token` |
+| Home page live ice field and the Blink's picture: trending Solana tokens | `/onchain/networks/solana/trending_pools?include=base_token` |
 
 Attribution: "Data by CoinGecko API" on every data screen and in the footer.
 
 ## How Solana is used
 - Reads any wallet's SOL, SPL and Token-2022 balances (CoinGecko wallet balances, or Solana RPC `getTokenAccountsByOwner` as a fallback).
 - Tells wallets from tokens with `getAccountInfo` (a mint account opens the token page), classifies top holders with `getMultipleAccounts` (System-owned wallet vs program account), and reads Metaplex Token Metadata to find a wallet's verified-collection NFTs.
+- Serves a **Solana Action** (`/actions.json`, `/api/actions/ice`, spec 2.4 headers and CORS) so any shared report link can unfold into a read-only "Check the ice" Blink.
 - Asks Jupiter, Solana's swap aggregator, for an executable quote to sell each position into USDC, and for quotes at several sizes to measure headroom.
 - **Step onto solid ground**: connect your wallet (any Wallet Standard wallet: Phantom, Solflare, Backpack…) on your own report, pick an amount (up to your headroom, 25%, 50%, all), see a live quote, then **hold** the button. The server asks Jupiter to build the swap for your wallet only (fee payer and sole signer checked), and **you approve it in your wallet**. The receipt is read back from the chain (`getTransaction`): tokens sold, USDC received, network fee, slot, time, explorer links. Thin Ice never holds keys or funds, and nothing is "done" until the network confirms it.
 

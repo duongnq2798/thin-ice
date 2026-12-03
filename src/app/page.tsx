@@ -65,6 +65,11 @@ export default function Home() {
                 </Link>
               ))}
             </p>
+            <p className="mt-3 text-small">
+              <Link href="/check" className="text-accent underline underline-offset-4">
+                Check the ice from a link: Thin Ice as a Solana Blink →
+              </Link>
+            </p>
           </div>
         </div>
         <Suspense fallback={<IceFieldSkeleton />}>
