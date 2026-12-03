@@ -25,7 +25,7 @@ Paste a **token** address instead and you get the ice under that token:
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Consumer Apps** track. All code was written from 1 Dec 2026.
 
 - **Live:** https://thin-ice-phi.vercel.app
-- **Demo video (2 min 47 s, with voice-over):** https://thin-ice-phi.vercel.app/demo.mp4 (a real recording of the live site with live data; voice: ElevenLabs "Eric", music: Eleven Music)
+- **Demo video (2 min 58 s, with voice-over):** https://thin-ice-phi.vercel.app/demo.mp4 (a real recording of the live site with live data; voice: ElevenLabs "Eric", music: Eleven Music)
 
 | | |
 |---|---|
