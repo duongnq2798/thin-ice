@@ -1,9 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { cardSafeText, toCardData } from "@/lib/card";
 import { imageAsDataUri, ownedListedNfts } from "@/lib/nft";
+import { ogFonts } from "@/lib/og-fonts";
 import { buildReport } from "@/lib/report";
 import { isValidSolanaAddress } from "@/lib/solana-rpc";
 import { tokenHeadline } from "@/lib/token-math";
@@ -31,25 +30,6 @@ function toneColors(th: CardTheme, tone: Tone): { bg: string; border: string; va
   if (tone === "accent") return { bg: th.accentTile, border: th.accent, value: th.ink };
   if (tone === "muted") return { bg: th.mutedTile, border: th.line, value: th.ink };
   return { bg: th.states[tone].bg, border: th.states[tone].color, value: th.states[tone].color };
-}
-
-let fontsPromise: Promise<Array<{ name: string; data: Buffer; weight: 400 | 600; style: "normal" }>> | null = null;
-function fonts() {
-  fontsPromise ??= Promise.all(
-    [
-      ["Serif", "instrument-serif-latin-400-normal.woff", 400],
-      ["Inter", "inter-latin-400-normal.woff", 400],
-      ["Inter", "inter-latin-600-normal.woff", 600],
-      ["Mono", "jetbrains-mono-latin-400-normal.woff", 400],
-      ["Mono", "jetbrains-mono-latin-600-normal.woff", 600],
-    ].map(async ([name, file, weight]) => ({
-      name: name as string,
-      data: await readFile(join(process.cwd(), "assets/fonts", file as string)),
-      weight: weight as 400 | 600,
-      style: "normal" as const,
-    })),
-  );
-  return fontsPromise;
 }
 
 const usd = (n: number): string =>
@@ -289,7 +269,7 @@ async function render(c: CardSpec, th: CardTheme) {
     {
       width: 1200,
       height: 630,
-      fonts: await fonts(),
+      fonts: await ogFonts(),
       headers: { "cache-control": "public, max-age=300, s-maxage=600, stale-while-revalidate=600" },
     },
   );

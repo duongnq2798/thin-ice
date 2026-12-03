@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AddressForm } from "@/components/address-form";
+import { HeroConnect } from "@/components/hero-connect";
+import { IceField, IceFieldSkeleton } from "@/components/ice-field";
 import { IceSlab } from "@/components/ice-slab";
 import { LiveField, LiveFieldSkeleton } from "@/components/live-field";
 import { ICE_COPY, ICE_THRESHOLDS } from "@/lib/ice";
@@ -41,53 +43,59 @@ const DEMO_WALLETS = [
 export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <section className="pt-10 sm:pt-16">
-        <p className="ledger text-caption text-muted">Winter is coming. Position accordingly.</p>
-        <h1 className="mt-4 font-display text-display text-ink max-w-4xl">What would your wallet really sell for?</h1>
-        <p className="mt-6 text-lead text-muted max-w-[60ch]">
-          Your wallet multiplies balance × last price. Thin Ice asks the market instead: a live Jupiter quote to sell
-          each token into USDC, next to its CoinGecko market price. The gap is your thin ice.
-        </p>
-        <div className="mt-10">
-          <AddressForm autoFocus />
-          <p className="mt-3 text-small text-muted">
-            Read-only. Nothing to connect or sign. Takes about 5 seconds. A token address shows how much of it the market can
-            absorb, from a $100 sale to $1M.
+      <section className="grid gap-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-12">
+        <div>
+          <p className="ledger text-caption text-muted">Winter is coming. Position accordingly.</p>
+          <h1 className="mt-4 font-display text-h1 text-ink">What would your wallet really sell for?</h1>
+          <p className="mt-5 text-lead text-muted max-w-[52ch]">
+            Your wallet multiplies balance × last price. Thin Ice asks the market instead: a live Jupiter quote to sell
+            each token into USDC, next to its CoinGecko market price. The gap is your thin ice.
           </p>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-small text-muted">
-            Try a token:
-            {EXAMPLE_TOKENS.map((t) => (
-              <Link key={t.mint} href={`/t/${t.mint}`} className="ledger rounded-pill border border-line-strong px-3 py-1 text-ink hover:border-accent">
-                {t.symbol}
-              </Link>
-            ))}
-          </p>
-          <div className="mt-6 max-w-3xl">
-            <p className="text-small text-muted">Or try a public wallet:</p>
-            <ul className="mt-2 grid gap-3 sm:grid-cols-2">
-              {DEMO_WALLETS.map((w) => (
-                <li key={w.address} className="rounded-card border border-line bg-surface p-4">
-                  <Link href={`/w/${w.address}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:text-accent">
-                    {w.label}
-                  </Link>
-                  <p className="mt-1 text-small text-muted">{w.shows}</p>
-                  <p className="ledger mt-2 text-caption text-muted break-all">
-                    {w.address} · label:{" "}
-                    <a href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
-                      Solscan ↗
-                    </a>
-                  </p>
-                </li>
+          <div className="mt-8">
+            <AddressForm autoFocus />
+            <HeroConnect />
+            <p className="mt-2 text-small text-muted">
+              Read-only: connecting only shares your public address, nothing is signed. About 5 seconds.
+            </p>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-small text-muted">
+              Try a token:
+              {EXAMPLE_TOKENS.map((t) => (
+                <Link key={t.mint} href={`/t/${t.mint}`} className="ledger rounded-pill border border-line-strong px-3 py-1 text-ink hover:border-accent">
+                  {t.symbol}
+                </Link>
               ))}
-            </ul>
+            </p>
           </div>
         </div>
+        <Suspense fallback={<IceFieldSkeleton />}>
+          <IceField />
+        </Suspense>
+      </section>
+
+      <section aria-label="Public wallets to try" className="mt-12">
+        <p className="text-small text-muted">No wallet to hand? Try a public one:</p>
+        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+          {DEMO_WALLETS.map((w) => (
+            <li key={w.address} className="rounded-card border border-line bg-surface p-4">
+              <Link href={`/w/${w.address}`} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:text-accent">
+                {w.label}
+              </Link>
+              <p className="mt-1 text-small text-muted">{w.shows}</p>
+              <p className="ledger mt-2 text-caption text-muted break-all">
+                {w.address} · label:{" "}
+                <a href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+                  Solscan ↗
+                </a>
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="live" className="mt-16">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-line pb-3">
           <h2 id="live" className="font-display text-h2">
-            The ice right now
+            The ice right now, floe by floe
           </h2>
           <p className="text-small text-muted">What one $10k sale of each trending token keeps</p>
         </div>
@@ -128,7 +136,7 @@ export default function Home() {
         {[
           ["Two prices, side by side", "CoinGecko's market price says what a token is worth. A Jupiter quote says what someone will pay you for all of it."],
           ["Reasons, with receipts", "Mint and freeze authority, holder concentration, pool age and liquidity. Every flag links to the data behind it."],
-          ["Your keys stay yours", "Thin Ice only reads public balances. Nothing is signed, stored or sent from your wallet."],
+          ["Your keys stay yours", "Reports only read public balances. Selling is optional: you sign it in your own wallet, and Thin Ice never holds keys or funds."],
         ].map(([t, d]) => (
           <div key={t}>
             <h3 className="font-display text-title">{t}</h3>

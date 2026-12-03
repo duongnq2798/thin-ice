@@ -128,6 +128,17 @@ export function SharePanel({
                 {copied ? "Link copied to the clipboard" : ""}
               </span>
             </div>
+            <p className="mt-3 text-caption text-muted">
+              The link is also a Solana Blink: in Blink-aware clients it unfolds into a &ldquo;Check the ice&rdquo; card anyone can press, read-only.{" "}
+              <a
+                href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${origin}/api/actions/ice/a/${id}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent underline underline-offset-2"
+              >
+                Preview the Blink ↗
+              </a>
+            </p>
           </div>
 
           <div className="space-y-6">
