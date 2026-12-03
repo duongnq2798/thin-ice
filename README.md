@@ -29,8 +29,9 @@ Paste a **token** address instead and you get the ice under that token:
 
 | | |
 |---|---|
-| ![Home: paste a wallet or token](docs/screenshots/1-home.png) | ![The ice right now: 8 trending tokens, one live $10k quote each](docs/screenshots/2-live-field.png) |
+| ![Home: the live ice field, each floe one trending token and one live $10k quote](docs/screenshots/1-home.png) | ![The same field at a $100k sale: thin and cracking floes](docs/screenshots/2-live-field.png) |
 | ![Wallet report: on screen vs what selling would really pay](docs/screenshots/3-wallet-report.png) | ![Token page: the depth ladder from $100 to $1M](docs/screenshots/4-token-ladder.png) |
+| ![The Solana Action rendered on /check: JUP checked inline](docs/screenshots/5-blink.png) | |
 
 ## How CoinGecko API is used
 | What you see | Endpoint |
