@@ -1,5 +1,5 @@
-/** public/demo.mp4 is 176.3 s long (ffprobe, 4 Dec 2026). */
-export const DEMO_DURATION = "2:56";
+/** public/demo.mp4 is 171.8 s long (ffprobe, 4 Dec 2026). */
+export const DEMO_DURATION = "2:52";
 
 /**
  * The product demo, on the page itself. Nothing plays or downloads until the viewer presses play
