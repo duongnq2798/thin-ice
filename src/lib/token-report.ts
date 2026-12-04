@@ -171,7 +171,12 @@ async function build(mint: string): Promise<TokenReport> {
     },
     { budget: 4 },
   );
-  const hrSrc = log.add("jupiter", `Jupiter · headroom search (${hr.probes.length - known.length} more sizes, keep ≥95%)`, JUPITER_QUOTE_ENDPOINT);
+  const extra = hr.probes.length - known.length;
+  const hrSrc = log.add(
+    "jupiter",
+    `Jupiter · headroom search (${extra > 0 ? `quotes at ${extra} more size${extra > 1 ? "s" : ""}` : "no extra quotes needed"}, keep ≥95%)`,
+    JUPITER_QUOTE_ENDPOINT,
+  );
 
   // Holders, safety, trend and SOL sensitivity in parallel; each is optional.
   const [holders, info, trend, beta] = await Promise.all([

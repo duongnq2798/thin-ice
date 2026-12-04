@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyIce, deriveFlags, dollarsAtRisk, ICE_THRESHOLDS } from "./ice";
+import { classifyIce, deriveFlags, dollarsAtRisk, ICE_COPY, ICE_THRESHOLDS } from "./ice";
 
 describe("classifyIce", () => {
   it("maps exit ratios to states at the documented thresholds", () => {
@@ -22,6 +22,14 @@ describe("classifyIce", () => {
   it("refuses to guess when there is no market price", () => {
     expect(classifyIce(null, true, false)).toBe("unpriced");
     expect(classifyIce(Number.NaN, true, true)).toBe("unpriced");
+  });
+});
+
+describe("ICE_COPY", () => {
+  it("describes open water as the size of the sale, not the coin or its buyers", () => {
+    const plain = ICE_COPY["open-water"].plain;
+    expect(plain).toBe("One sale of all of it would get back less than 5% of the screen value.");
+    expect(plain).not.toMatch(/nobody|buyer/i);
   });
 });
 
@@ -71,6 +79,26 @@ describe("deriveFlags", () => {
     expect(pos?.severity).toBe("danger");
     expect(pos?.title).toContain("25%");
     expect(f.find((x) => x.id === "liquidity-low")).toBeDefined();
+  });
+
+  it("says how many times over its pools a holding is, in plain words", () => {
+    // JUP on 4 Dec: a holding worth 12227% of its pools' total.
+    const big = deriveFlags({ ...base, liquidityUsd: 3_244_771, marketValueUsd: 396_744_243 }).find((x) => x.id === "position-vs-liquidity");
+    expect(big?.title).toBe("This holding is worth about 122× everything in its trading pools (both sides)");
+    const mid = deriveFlags({ ...base, liquidityUsd: 1_000_000, marketValueUsd: 3_400_000 }).find((x) => x.id === "position-vs-liquidity");
+    expect(mid?.title).toBe("This holding is worth about 3.4× everything in its trading pools (both sides)");
+    // KMNO-like: under 2× stays a percentage.
+    const small = deriveFlags({ ...base, liquidityUsd: 1_000_000, marketValueUsd: 630_000 }).find((x) => x.id === "position-vs-liquidity");
+    expect(small?.title).toBe("This holding is worth 63% of everything in its trading pools (both sides)");
+    expect(small?.title).not.toContain("Your");
+  });
+
+  it("words issuer powers and GT Score for someone else's wallet", () => {
+    const f = deriveFlags({ ...base, mintAuthority: true, freezeAuthority: true, gtScore: 23 });
+    expect(f.find((x) => x.id === "mint-authority")?.title).toBe("The issuer can still create more of this coin");
+    expect(f.find((x) => x.id === "freeze-authority")?.title).toBe("The issuer can freeze holders' coins");
+    expect(f.find((x) => x.id === "gt-score")?.title).toBe("Low GT Score, GeckoTerminal's trust score (23/100)");
+    expect(f.map((x) => `${x.title} ${x.detail}`).join(" ")).not.toMatch(/\byour\b/i);
   });
 
   it("flags new pools and sorts danger before warnings", () => {

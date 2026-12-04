@@ -11,14 +11,13 @@ import {
   type TokenInfo,
 } from "./coingecko";
 import { cached } from "./http";
-import { classifyIce, deriveFlags, dollarsAtRisk, DUST_USD, STABLECOIN_MINTS } from "./ice";
+import { classifyIce, deriveFlags, dollarsAtRisk, DUST_USD, MAX_QUOTED, STABLECOIN_MINTS } from "./ice";
 import { HEADROOM_POSITIONS, HEADROOM_TARGET, rawForUsd, searchHeadroom, type Probe } from "./headroom";
 import { JUPITER_QUOTE_ENDPOINT, quoteToUsdc } from "./jupiter";
 import { betaFromSeries, clampBeta, type Beta } from "./winter";
 import { isValidSolanaAddress, rpcHoldings } from "./solana-rpc";
 import type { ExitQuote, Holding, IceState, Report } from "./types";
 
-const MAX_QUOTED = 25;
 const MAX_INFO = 15;
 const MAX_BETA = 10;
 
@@ -246,7 +245,7 @@ async function addHeadroom(holdings: Holding[], log: SourceLog): Promise<void> {
       const extra = result.probes.length - before;
       const src = log.add(
         "jupiter",
-        `Jupiter · headroom search (quotes at ${extra} more sizes, keep ≥${Math.round(HEADROOM_TARGET * 100)}%)`,
+        `Jupiter · headroom search (${extra > 0 ? `quotes at ${extra} more size${extra > 1 ? "s" : ""}` : "no extra quotes needed"}, keep ≥${Math.round(HEADROOM_TARGET * 100)}%)`,
         JUPITER_QUOTE_ENDPOINT,
       );
       h.headroom = { ...result, sourceId: src.id };

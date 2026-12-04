@@ -1,7 +1,9 @@
 import { connection } from "next/server";
-import { pct, usd } from "@/lib/format";
+import { keepText, usd } from "@/lib/format";
 import { FIELD_SIZES, FIELD_TOKENS, liveField, type FieldSlab, type LiveField } from "@/lib/hero";
 import { ICE_COPY } from "@/lib/ice";
+import { fieldHeadline } from "@/lib/field-headline";
+import { cleanUntrusted, mintTag, sharedSymbols, symbolKey } from "@/lib/search";
 import type { IceState } from "@/lib/types";
 import { FieldTabs, type FieldView } from "./field-tabs";
 import { STATE_COLOR } from "./ice-slab";
@@ -78,15 +80,28 @@ function Floe({ pts, h, edge }: { pts: Pt[]; h: number; edge: string }) {
   );
 }
 
-function FloeFor({ slab, cx, cy, scale, index }: { slab: FieldSlab; cx: number; cy: number; scale: number; index: number }) {
+function FloeFor({ slab, cx, cy, scale, index, shared, size }: { slab: FieldSlab; cx: number; cy: number; scale: number; index: number; shared: boolean; size: string }) {
   const rnd = seeded(slab.mint);
   const edge = STATE_COLOR[slab.state];
   const rx = 80 * scale * sizeFactor(slab.liquidityUsd);
   const ry = rx * 0.34;
   const h = thickness(slab.state, slab.ratio) * scale;
-  const keep =
-    slab.ratio === null ? "not measured" : slab.ratio < 0.001 ? "keeps <0.1%" : `keeps ${pct(Math.min(slab.ratio, 1), slab.ratio >= 0.995 ? 0 : 1)}`;
-  const label = `${slab.symbol.slice(0, 10)}: a $10k sale ${keep}, ${ICE_COPY[slab.state].label}. Open the token page.`;
+  // Same rounding rule as everywhere else (src/lib/format.ts keepText). On the floe itself a quote above the screen
+  // price is shortened to "100%+" to fit; the link's label carries the full wording.
+  // A coin Jupiter found no route for has no percentage to show (hero.ts stores ratio 0 for it).
+  const noRoute = slab.state === "open-water" && slab.outUsd === 0;
+  const keepFull = noRoute ? "no sell route" : slab.ratio === null ? "not measured" : `keeps ${keepText(slab.ratio)}`;
+  const keep = !noRoute && slab.ratio !== null && slab.ratio > 1.005 ? "keeps 100%+" : keepFull;
+  // The symbol is untrusted text: cleaned of control, zero-width and bidi characters (as <Untrusted> does), cut by
+  // code point so a surrogate pair is never split, and drawn in its own isolated <tspan> so it cannot reorder the
+  // mint tag after it. Two trending coins can share a symbol: the first 4 characters of each real mint tell them apart.
+  const clean = cleanUntrusted(slab.symbol) || "?";
+  const cut = (max: number) => {
+    const cps = [...clean];
+    return cps.length > max ? `${cps.slice(0, max - 1).join("")}…` : clean;
+  };
+  const sym = cut(shared ? 8 : 10);
+  const label = `${shared ? `${cut(10)}, address starting ${mintTag(slab.mint)}` : sym}: a ${size} sale ${keepFull}, ${ICE_COPY[slab.state].label}. Open the token page.`;
   const fs = 12 + 7 * scale;
 
   let body: React.ReactNode;
@@ -146,12 +161,13 @@ function FloeFor({ slab, cx, cy, scale, index }: { slab: FieldSlab; cx: number; 
   const bobClass = slab.state === "cracking" ? "bob bob-alarm" : slab.state === "open-water" ? undefined : "bob";
   return (
     <a href={`/t/${slab.mint}`} aria-label={label} className="floe-link">
-      <title>{label}</title>
+      <title>{shared ? `${label} Mint: ${slab.mint}` : label}</title>
       <g className={bobClass} style={{ animationDelay: `${(index * 0.37) % 2}s` }}>
         {body}
       </g>
-      <text x={cx} y={cy - ry - 8 - fs * 1.05} textAnchor="middle" fontSize={fs} fontWeight={600} fill="var(--color-ink)" fontFamily="var(--font-sans)">
-        {slab.symbol.slice(0, 10)}
+      <text x={cx} y={cy - ry - 8 - fs * 1.05} textAnchor="middle" direction="ltr" fontSize={fs} fontWeight={600} fill="var(--color-ink)" fontFamily="var(--font-sans)">
+        <tspan style={{ unicodeBidi: "isolate" }}>{sym}</tspan>
+        {shared && <tspan> · {mintTag(slab.mint)}</tspan>}
       </text>
       <text x={cx} y={cy - ry - 8} textAnchor="middle" fontSize={fs * 0.82} fill={edge} fontFamily="var(--font-mono)">
         {ICE_COPY[slab.state].glyph} {keep}
@@ -193,23 +209,19 @@ function view(field: LiveField): FieldView {
   }
   const size = usd(field.saleUsd, { compact: true });
   const time = field.generatedAt.slice(11, 16);
-  const counts = slabs.reduce<Partial<Record<IceState, number>>>((a, s) => ({ ...a, [s.state]: (a[s.state] ?? 0) + 1 }), {});
-  const weak = (counts.thin ?? 0) + (counts.cracking ?? 0) + (counts["open-water"] ?? 0);
-  const broken = (counts.cracking ?? 0) + (counts["open-water"] ?? 0);
+  const n = slabs.length;
+  const shared = sharedSymbols(slabs);
   return {
     key: String(field.saleUsd),
     label: `${size} sale`,
-    headline:
-      weak === 0
-        ? `Right now, all ${slabs.length} trending tokens take a ${size} sale on firm ice.`
-        : `Right now, ${weak} of ${slabs.length} trending tokens can't take a ${size} sale without thin ice${broken ? `; ${broken} crack or sink` : ""}.`,
-    note: `${slabs.length} trending Solana tokens on CoinGecko · each floe's thickness is what one live ${size} Jupiter sale keeps, its size the pool liquidity · ${time} UTC`,
+    headline: fieldHeadline(slabs, size),
+    note: `Top ${n} trending Solana tokens on CoinGecko (24 h) · each ice floe is one coin: thicker = more of a ${size} sale you'd keep, bigger = more money in its trading pools · ${time} UTC`,
     svg: (
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" role="group" aria-label={`Live ice field for a ${size} sale: trending Solana tokens drawn as ice floes`}>
         <Sea />
         {/* Painter's order: far row first. */}
         {[...placed].reverse().map((p) => (
-          <FloeFor key={p.slab.mint} {...p} index={placed.indexOf(p)} />
+          <FloeFor key={p.slab.mint} {...p} index={placed.indexOf(p)} shared={shared.has(symbolKey(p.slab.symbol))} size={size} />
         ))}
       </svg>
     ),

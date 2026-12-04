@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AddressForm } from "@/components/address-form";
+import { AddressHelp } from "@/components/address-help";
+import { DEMO_DURATION, DemoVideo } from "@/components/demo-video";
 import { HeroConnect } from "@/components/hero-connect";
+import { LegendChips } from "@/components/legend-chips";
 import { IceField, IceFieldSkeleton } from "@/components/ice-field";
 import { IceSlab } from "@/components/ice-slab";
 import { LiveField, LiveFieldSkeleton } from "@/components/live-field";
@@ -13,7 +16,7 @@ const LEGEND: Array<{ state: IceState; ratio: number; range: string }> = [
   { state: "firm", ratio: 0.9, range: `${ICE_THRESHOLDS.firm * 100}–${ICE_THRESHOLDS.solid * 100}%` },
   { state: "thin", ratio: 0.65, range: `${ICE_THRESHOLDS.thin * 100}–${ICE_THRESHOLDS.firm * 100}%` },
   { state: "cracking", ratio: 0.2, range: `${ICE_THRESHOLDS.cracking * 100}–${ICE_THRESHOLDS.thin * 100}%` },
-  { state: "open-water", ratio: 0, range: `< ${ICE_THRESHOLDS.cracking * 100}% or no buyer` },
+  { state: "open-water", ratio: 0, range: `< ${ICE_THRESHOLDS.cracking * 100}% or no sell quote` },
 ];
 
 /** Public token mints, for trying the token page. Data shown for them is live, never stored. */
@@ -45,20 +48,28 @@ export default function Home() {
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <section className="grid gap-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-12">
         <div>
-          <p className="ledger text-caption text-muted">Winter is coming to Solana. How thick is your ice?</p>
+          <p className="ledger text-caption text-muted">A Solana winter check: how thick is your ice?</p>
           <h1 className="mt-4 font-display text-h1 text-ink">What would your wallet really sell for?</h1>
           <p className="mt-5 text-lead text-muted max-w-[52ch]">
-            Your wallet multiplies balance × last price. Thin Ice asks the market instead: a live Jupiter quote to sell
-            each token into USDC, next to its CoinGecko market price. The gap is your thin ice.
+            Your wallet shows what your coins are worth at today&apos;s price. That isn&apos;t what you&apos;d get if you
+            sold. Thin Ice asks the market for a real sell price, live, and shows the gap.
           </p>
-          <div className="mt-8">
+          <p className="ledger mt-2 text-caption text-muted max-w-[60ch]">
+            Balance × CoinGecko market price, next to a live Jupiter quote to sell into USDC.
+          </p>
+          <p className="mt-3 text-small">
+            <a href="#demo" className="text-accent underline underline-offset-4">
+              <span aria-hidden="true">▶ </span>Watch the 3-min demo ({DEMO_DURATION})
+            </a>
+          </p>
+          <div className="mt-6">
             <AddressForm autoFocus />
+            <AddressHelp className="mt-3" />
+            <LegendChips className="mt-3" />
             <HeroConnect />
-            <p className="mt-2 text-small text-muted">
-              Read-only: connecting only shares your public address, nothing is signed. About 5 seconds.
-            </p>
+            <p className="mt-2 text-small text-muted">Connecting a wallet only shares its public address. A report takes about 5 seconds.</p>
             <p className="mt-3 flex flex-wrap items-center gap-2 text-small text-muted">
-              Try a token:
+              Or try a coin everyone knows: its page starts at a $100 sale.
               {EXAMPLE_TOKENS.map((t) => (
                 <Link key={t.mint} href={`/t/${t.mint}`} className="ledger rounded-pill border border-line-strong px-3 py-1 text-ink hover:border-accent">
                   {t.symbol}
@@ -67,7 +78,7 @@ export default function Home() {
             </p>
             <p className="mt-3 text-small">
               <Link href="/check" className="text-accent underline underline-offset-4">
-                Check the ice from a link: Thin Ice as a Solana Blink →
+                Share a check as a link (for Solana apps that show Blinks) →
               </Link>
             </p>
           </div>
@@ -77,8 +88,13 @@ export default function Home() {
         </Suspense>
       </section>
 
-      <section aria-label="Public wallets to try" className="mt-12">
-        <p className="text-small text-muted">No wallet to hand? Try a public one:</p>
+      <DemoVideo className="mt-16" />
+
+      <section aria-label="Public wallets to try" className="mt-16">
+        <p className="text-small text-muted max-w-[72ch]">
+          No wallet to hand? Try a public one. These belong to big organisations, so the numbers are huge and mostly
+          about size: no small holder sells this much at once.
+        </p>
         <ul className="mt-2 grid gap-3 sm:grid-cols-2">
           {DEMO_WALLETS.map((w) => (
             <li key={w.address} className="rounded-card border border-line bg-surface p-4">

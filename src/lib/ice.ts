@@ -10,6 +10,9 @@ export const ICE_THRESHOLDS = {
 
 export const DUST_USD = 0.5;
 
+/** A wallet report quotes at most this many positions (largest first). */
+export const MAX_QUOTED = 25;
+
 export function classifyIce(ratio: number | null, hasRoute: boolean, hasPrice: boolean): IceState {
   if (!hasRoute) return "open-water";
   if (!hasPrice || ratio === null || !Number.isFinite(ratio)) return "unpriced";
@@ -21,11 +24,11 @@ export function classifyIce(ratio: number | null, hasRoute: boolean, hasPrice: b
 }
 
 export const ICE_COPY: Record<IceState, { label: string; glyph: string; plain: string }> = {
-  solid: { label: "Solid", glyph: "▰", plain: "You could sell all of it for about what the screen says." },
-  firm: { label: "Firm", glyph: "▱", plain: "Selling everything costs a little more than the screen shows." },
+  solid: { label: "Solid", glyph: "▰", plain: "A sale of all of it at once gets back about what the screen says." },
+  firm: { label: "Firm", glyph: "▱", plain: "A sale of all of it at once gets back 85% to 97% of the screen value." },
   thin: { label: "Thin ice", glyph: "◇", plain: "Selling all of it would push the price down noticeably." },
-  cracking: { label: "Cracking", glyph: "✕", plain: "Most of the screen value would disappear if you sold it all." },
-  "open-water": { label: "Open water", glyph: "〰", plain: "There is almost nobody to sell to right now." },
+  cracking: { label: "Cracking", glyph: "✕", plain: "Most of the screen value would be missing if all of it were sold at once." },
+  "open-water": { label: "Open water", glyph: "〰", plain: "One sale of all of it would get back less than 5% of the screen value." },
   unpriced: { label: "Not measured", glyph: "○", plain: "We couldn't get both a market price and a live sell quote for this one." },
 };
 
@@ -81,8 +84,8 @@ export function deriveFlags(i: FlagInput): Flag[] {
       flags.push({
         id: "mint-authority",
         severity: "danger",
-        title: "The issuer can still create more tokens",
-        detail: "Mint authority is active. New supply can be printed at any time, which dilutes what you hold.",
+        title: "The issuer can still create more of this coin",
+        detail: "Mint authority is active. New supply can be printed at any time, which dilutes every holder.",
         sourceId: i.infoSourceId,
       });
     }
@@ -90,8 +93,8 @@ export function deriveFlags(i: FlagInput): Flag[] {
       flags.push({
         id: "freeze-authority",
         severity: "danger",
-        title: "Your tokens can be frozen",
-        detail: "Freeze authority is active. The issuer could stop your wallet from moving or selling this token.",
+        title: "The issuer can freeze holders' coins",
+        detail: "Freeze authority is active. The issuer could stop any holder's wallet from moving or selling this coin.",
         sourceId: i.infoSourceId,
       });
     }
@@ -100,7 +103,7 @@ export function deriveFlags(i: FlagInput): Flag[] {
         id: "concentration",
         severity: i.top10Pct >= 70 ? "danger" : "warn",
         title: `10 wallets hold ${i.top10Pct.toFixed(0)}% of the supply`,
-        detail: "If a few large holders sell, the price can fall faster than you can exit.",
+        detail: "If a few large holders sell, the price can fall fast.",
         sourceId: i.infoSourceId,
       });
     }
@@ -117,7 +120,7 @@ export function deriveFlags(i: FlagInput): Flag[] {
       flags.push({
         id: "gt-score",
         severity: "warn",
-        title: `Low GeckoTerminal trust score (${i.gtScore.toFixed(0)}/100)`,
+        title: `Low GT Score, GeckoTerminal's trust score (${i.gtScore.toFixed(0)}/100)`,
         detail: "GT Score blends pool, transaction, creation, info and holder signals. Low scores often mean thin or new markets.",
         sourceId: i.infoSourceId,
       });
@@ -148,8 +151,12 @@ export function deriveFlags(i: FlagInput): Flag[] {
         flags.push({
           id: "position-vs-liquidity",
           severity: share >= 0.2 ? "danger" : "warn",
-          title: `Your position equals ${(share * 100).toFixed(share >= 0.1 ? 0 : 1)}% of all its liquidity`,
-          detail: "You are a big fish in a small pond. Selling would mostly be selling into yourself.",
+          title:
+            share >= 2
+              ? `This holding is worth about ${share >= 10 ? Math.round(share) : share.toFixed(1)}× everything in its trading pools (both sides)`
+              : `This holding is worth ${(share * 100).toFixed(share >= 0.1 ? 0 : 1)}% of everything in its trading pools (both sides)`,
+          detail:
+            "A big fish in a small pond: a sale this size moves the price a lot. Pool money is CoinGecko's total reserve across all its pools, counting both coins in each pool.",
           sourceId: i.marketSourceId,
         });
       }

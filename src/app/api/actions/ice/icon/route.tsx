@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { ACTION_HEADERS } from "@/lib/actions";
 import { cardSafeText } from "@/lib/card";
+import { keepText } from "@/lib/format";
 import { liveField } from "@/lib/hero";
 import { ogFonts } from "@/lib/og-fonts";
 import type { IceState } from "@/lib/types";
@@ -52,7 +53,11 @@ export async function GET() {
                   <div style={{ display: "flex", width: `${Math.max(1.5, r * 100)}%`, height: "100%", background: C.ice, borderRight: `5px solid ${st.color}` }} />
                 </div>
                 <div style={{ display: "flex", width: 300, justifyContent: "flex-end", fontFamily: "Mono", fontSize: 23, color: st.color }}>
-                  {s.ratio === null ? "n/a" : `${(Math.min(s.ratio, 1) * 100).toFixed(s.ratio >= 0.995 ? 0 : 1)}% · ${st.label}`}
+                  {s.ratio === null
+                    ? "n/a"
+                    : s.state === "open-water" && s.outUsd === 0
+                      ? `no quote · ${st.label}`
+                      : `${s.ratio > 1.005 ? "100%+" : keepText(s.ratio).replace(/^under /, "<")} · ${st.label}`}
                 </div>
               </div>
             );

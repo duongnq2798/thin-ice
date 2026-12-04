@@ -129,9 +129,9 @@ export function SharePanel({
               </span>
             </div>
             <p className="mt-3 text-caption text-muted">
-              The link is also a Solana Action: Action-aware clients unfold it into a read-only &ldquo;Check the ice&rdquo; card.{" "}
+              Some Solana apps show this link as a small read-only &ldquo;Check the ice&rdquo; card.{" "}
               <a href="/check" className="text-accent underline underline-offset-2">
-                See how the Blink works
+                See how that card works
               </a>
             </p>
           </div>

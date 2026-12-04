@@ -9,8 +9,8 @@ export function OwnerBanner({ owner }: { owner: string }) {
   if (address === owner) {
     return (
       <p className="mt-6 rounded-card border border-accent bg-accent-soft px-4 py-3 text-small text-ink">
-        <span aria-hidden="true">▰ </span>This is your connected wallet. Any position below can step onto solid ground: a swap into USDC that
-        you approve in your wallet.
+        <span aria-hidden="true">▰ </span>This is your connected wallet. Positions below that have a sell quote show a swap option into
+        USDC (a dollar coin). Nothing is swapped unless you approve it in your wallet.
       </p>
     );
   }
@@ -24,22 +24,20 @@ export function OwnerBanner({ owner }: { owner: string }) {
       </p>
     );
   }
+  // No wallet app in this browser: there is nothing to press, so say nothing (the report itself needs no wallet).
+  if (wallets.length === 0) return null;
   return (
     <p className="mt-6 rounded-card border border-dashed border-line-strong px-4 py-3 text-small text-muted">
       Is this your wallet?{" "}
-      {wallets.length > 0 ? (
-        <button
-          type="button"
-          onClick={() => void connect(wallets[0])}
-          disabled={status === "connecting"}
-          className="text-accent underline underline-offset-4"
-        >
-          Connect {wallets.length === 1 ? wallets[0].name : "it"}
-        </button>
-      ) : (
-        "Connect it"
-      )}{" "}
-      to move thin positions into USDC. You sign every swap yourself; reading a report never needs a signature.
+      <button
+        type="button"
+        onClick={() => void connect(wallets[0])}
+        disabled={status === "connecting"}
+        className="text-accent underline underline-offset-4"
+      >
+        Connect {wallets.length === 1 ? wallets[0].name : "your wallet"}
+      </button>{" "}
+      to see swap options. Nothing is swapped unless you approve it in your wallet; reading this report never needs a signature.
     </p>
   );
 }

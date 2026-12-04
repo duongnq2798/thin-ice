@@ -103,9 +103,33 @@ function finish(target: number, probes: Probe[], okUsd: number | null, failUsd: 
 /** Raw token amount worth `sizeUsd` when `balanceRaw` is worth `balanceUsd`. */
 export function rawForUsd(balanceRaw: string, balanceUsd: number, sizeUsd: number): string {
   if (balanceUsd <= 0) return "0";
-  const scale = BigInt(1_000_000);
-  const factor = BigInt(Math.max(1, Math.round((sizeUsd / balanceUsd) * Number(scale))));
-  return ((BigInt(balanceRaw) * factor) / scale).toString();
+  // Both dollar amounts in micro-dollars, so the fraction keeps its precision for any holding size: a $10 probe of a
+  // $396.7M holding quotes $10, not 1e-6 of the holding ($397) as a fixed-scale fraction would.
+  const num = BigInt(Math.round(sizeUsd * 1e6));
+  const den = BigInt(Math.round(balanceUsd * 1e6));
+  if (den <= BigInt(0)) return "0";
+  return ((BigInt(balanceRaw) * num) / den).toString();
+}
+
+/**
+ * When Jupiter quoted a sale smaller than the whole holding at a higher payout than the whole amount, returns that
+ * quote (size and the USDC it paid: sizeUsd × ratio, exactly what Jupiter returned). Null otherwise.
+ * Only looked at when the whole sale kept less than HEADROOM_TARGET, only probes strictly smaller than the holding,
+ * and only when the smaller sale paid more than 5% above the whole-amount quote. Observation, not a model.
+ */
+export function smallerSaleBeatsWhole(
+  probes: Probe[],
+  positionUsd: number,
+  whole: { ratio: number | null; outUsd: number | null },
+): { sizeUsd: number; outUsd: number } | null {
+  if (whole.ratio === null || whole.outUsd === null || whole.ratio >= HEADROOM_TARGET) return null;
+  let best: { sizeUsd: number; outUsd: number } | null = null;
+  for (const p of probes) {
+    if (p.ratio === null || !(p.sizeUsd < positionUsd)) continue;
+    const outUsd = p.sizeUsd * p.ratio;
+    if (!best || outUsd > best.outUsd) best = { sizeUsd: p.sizeUsd, outUsd };
+  }
+  return best && best.outUsd > whole.outUsd * 1.05 ? best : null;
 }
 
 /** Plain-language headroom, for a position worth `positionUsd`. Formatting of dollars is left to the caller. */

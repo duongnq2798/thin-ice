@@ -170,28 +170,21 @@ export function ConnectButton() {
     else setOpen((o) => !o);
   };
 
+  // No wallet in this browser: nothing to connect, and Thin Ice doesn't need one. The home page's address help
+  // and "Open in Phantom" cover phones; the header stays free of download links.
+  if (wallets.length === 0) return null;
+
   return (
     <div className="relative">
-      {wallets.length === 0 ? (
-        <a
-          href="https://phantom.com/download"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent"
-        >
-          Get a Solana wallet ↗
-        </a>
-      ) : (
-        <button
-          type="button"
-          onClick={choose}
-          aria-expanded={wallets.length > 1 ? open : undefined}
-          disabled={status === "connecting"}
-          className="inline-flex h-10 items-center rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent disabled:opacity-60"
-        >
-          {status === "connecting" ? "Check your wallet…" : "Connect wallet"}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={choose}
+        aria-expanded={wallets.length > 1 ? open : undefined}
+        disabled={status === "connecting"}
+        className="inline-flex h-10 items-center rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent disabled:opacity-60"
+      >
+        {status === "connecting" ? "Check your wallet…" : "Connect wallet"}
+      </button>
       {open && wallets.length > 1 && (
         <ul className="absolute right-0 z-20 mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-lg">
           {wallets.map((w) => (

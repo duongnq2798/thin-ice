@@ -24,9 +24,30 @@ export function HeroConnect() {
     if (wanted && address) router.push(`/w/${address}`);
   }, [wanted, address, router]);
 
-  let content: React.ReactNode = mounted && (
-    <span className="text-small text-muted">No wallet extension in this browser: paste any address above, or try a public wallet below.</span>
-  );
+  // Phones have no wallet extensions: a wallet connects from inside its own app's browser. Phantom's universal
+  // "browse" link reopens this same page there: https://phantom.app/ul/browse/<url>?ref=<origin>, both URL-encoded.
+  const phone = mounted && window.matchMedia("(pointer: coarse)").matches;
+  const phantomUrl = phone
+    ? `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`
+    : null;
+
+  let content: React.ReactNode =
+    mounted &&
+    (phantomUrl ? (
+      <>
+        <span className="text-small text-muted">On a phone? Open this page in your wallet app to connect it, or just paste an address.</span>
+        <a
+          href={phantomUrl}
+          className="inline-flex h-11 items-center gap-2 rounded-pill border border-line-strong bg-surface px-5 text-small text-ink hover:border-accent"
+        >
+          Open in Phantom
+        </a>
+      </>
+    ) : (
+      <span className="text-small text-muted">
+        No wallet app found in this browser. That&apos;s fine: paste an address, or try a coin or a public wallet below.
+      </span>
+    ));
   if (address) {
     content = (
       <Link href={`/w/${address}`} className="inline-flex h-11 items-center gap-2 rounded-pill border border-accent px-5 text-small font-medium text-accent hover:bg-accent-soft">

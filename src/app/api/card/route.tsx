@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { cardSafeText, toCardData } from "@/lib/card";
+import { keepText, missingText } from "@/lib/format";
 import { imageAsDataUri, ownedListedNfts } from "@/lib/nft";
 import { ogFonts } from "@/lib/og-fonts";
 import { buildReport } from "@/lib/report";
@@ -41,8 +42,16 @@ const usd = (n: number): string =>
       ? `$${Math.round(n / 1e3)}k`
       : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 });
 
-const keep = (r: number | null) =>
-  r === null ? "n/a" : r < 0.001 ? "<0.1%" : `${(Math.min(r, 1) * 100).toFixed(r >= 0.995 || r < 0.1 ? 0 : 1)}%`;
+/**
+ * The page's keep rule (keepText): 99.6% never reads 100%, a tiny ratio reads "under 0.1%", never "0%". A quote above
+ * the screen price is shortened to "100%+" to fit a tile; the page carries the full "+X% above screen price" wording.
+ */
+const keep = (r: number | null) => (r !== null && r > 1.005 ? "100%+" : keepText(r));
+/**
+ * A slab's printed percentage, short enough for a 160px column: keep() with "under 0.1%" written "<0.1%", and "none"
+ * when Jupiter returned no sell quote at all (the state line under it says Open water).
+ */
+const slabLabel = (r: number | null | "no-route") => (r === "no-route" ? "none" : keep(r).replace(/^under /, "<"));
 /** Ladder sizes: $100, $1k, $10k, $100k, $1M. */
 const size = (n: number) => (n >= 1e6 ? `$${n / 1e6}M` : n >= 1e3 ? `$${n / 1e3}k` : `$${n}`);
 
@@ -60,7 +69,10 @@ interface TileSpec {
 interface SlabSpec {
   top: string;
   state: IceState;
+  /** 0..1, only for the slab's drawn thickness. */
   ratio: number;
+  /** The printed percentage, from the unclamped quote ratio with the page's rounding (keepText). */
+  label: string;
 }
 interface CardSpec {
   headline: string;
@@ -107,16 +119,21 @@ async function walletCard(address: string, nftMint: string | null): Promise<Card
     headline: d.headline,
     tiles: [
       { label: "On screen", value: usd(d.marketUsd), note: "balance × CoinGecko price", tone: "surface" },
-      { label: "If it all sold now", value: usd(d.exitUsd), note: "live Jupiter quotes → USDC", tone: "accent" },
+      { label: "If you sold everything now", value: usd(d.exitUsd), note: "one live Jupiter quote per coin, all at once", tone: "accent" },
       {
-        label: "Lost to thin ice",
+        label: "Missing if sold all at once",
         value: usd(d.haircutUsd),
-        note: d.haircutPct < 0.001 ? "under 0.1% of the screen value" : `${(d.haircutPct * 100).toFixed(d.haircutPct < 0.1 ? 1 : 0)}% of the screen value`,
+        note: `${missingText(d.haircutPct)} of the screen value · a what-if`,
         tone,
       },
       { label: "If SOL fell 30%", value: usd(d.winter30Exit), note: "sell-it-all value, estimated", tone: "muted" },
     ],
-    slabs: d.slabs.map((s) => ({ top: s.symbol, state: s.state, ratio: s.ratio })),
+    slabs: d.slabs.map((s) => ({
+      top: s.symbol,
+      state: s.state,
+      ratio: Math.max(0, Math.min(1, s.ratio ?? 0)),
+      label: slabLabel(s.state === "unpriced" ? null : s.exitStatus === "no-route" ? "no-route" : s.ratio),
+    })),
     id: d.address,
     sourcesLine: `${d.dataMode === "dev-keyless" ? "DEV DATA (keyless) · " : ""}Data by CoinGecko API · quotes by Jupiter · ${stampOf(d.generatedAt)}`,
     sticker:
@@ -140,7 +157,7 @@ async function tokenCard(mint: string): Promise<CardSpec> {
     const s = rung(sz);
     return {
       label,
-      value: s?.status === "no-route" ? "No buyer" : keep(s?.ratio ?? null),
+      value: s?.status === "no-route" ? "No sell quote" : keep(s?.ratio ?? null),
       note: s?.outUsd != null ? `${size(sz)} sold → ${usd(s.outUsd)} USDC` : "quote failed",
       tone: s?.state ?? "unpriced",
     };
@@ -172,7 +189,12 @@ async function tokenCard(mint: string): Promise<CardSpec> {
       },
       fourth,
     ],
-    slabs: t.ladder.map((s) => ({ top: size(s.sizeUsd), state: s.state, ratio: Math.max(0, Math.min(1, s.ratio ?? 0)) })),
+    slabs: t.ladder.map((s) => ({
+      top: size(s.sizeUsd),
+      state: s.state,
+      ratio: Math.max(0, Math.min(1, s.ratio ?? 0)),
+      label: slabLabel(s.status === "no-route" ? "no-route" : s.ratio),
+    })),
     id: t.mint,
     sourcesLine: `${t.dataMode === "dev-keyless" ? "DEV DATA (keyless) · " : ""}Price & holders by CoinGecko API · quotes by Jupiter · ${stampOf(t.generatedAt)}`,
     sticker: logo ? { src: logo, title: symbol, sub: t.priceUsd ? `CoinGecko price ${priceText(t.priceUsd)}` : "CoinGecko" } : null,
@@ -222,7 +244,8 @@ async function render(c: CardSpec, th: CardTheme) {
             return (
               <div key={i} style={{ display: "flex", flexDirection: "column", width: 260, padding: "18px 20px", background: tc.bg, border: `2px solid ${tc.border}`, borderRadius: 22 }}>
                 <span style={{ fontSize: 17, color: th.muted }}>{t.label}</span>
-                <span style={{ fontFamily: "Mono", fontWeight: 600, fontSize: 38, marginTop: 6, color: tc.value, letterSpacing: -1 }}>{t.value}</span>
+                {/* Long values ("No sell quote", "under 0.1%") drop to 28px so they stay on one line in a 260px tile. */}
+                <span style={{ fontFamily: "Mono", fontWeight: 600, fontSize: t.value.length > 9 ? 28 : 38, marginTop: 6, color: tc.value, letterSpacing: -1 }}>{t.value}</span>
                 <span style={{ fontSize: 13, color: th.muted, marginTop: 6 }}>{t.note}</span>
               </div>
             );
@@ -238,7 +261,7 @@ async function render(c: CardSpec, th: CardTheme) {
               <div style={{ display: "flex", height: 3, background: th.water, marginTop: 3, borderRadius: 2 }} />
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: "Mono", fontSize: 17 }}>
                 <span style={{ fontWeight: 600 }}>{s.top}</span>
-                <span style={{ color: th.states[s.state].color }}>{Math.round(s.ratio * 100)}%</span>
+                <span style={{ color: th.states[s.state].color }}>{s.label}</span>
               </div>
               <div style={{ display: "flex", fontSize: 13, color: th.muted }}>{STATE_LABEL[s.state]}</div>
             </div>

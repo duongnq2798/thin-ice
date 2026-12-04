@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { pct, usd } from "@/lib/format";
+import { missingText, usd } from "@/lib/format";
 import type { Beta, Source } from "@/lib/types";
 import { BETA_CAP, scenarioMove, WINTER_SHOCKS, winterTotals } from "@/lib/winter";
 import { SourceChip } from "./source-chip";
@@ -25,7 +25,7 @@ interface Props {
 
 const BETA_WORDS: Record<Beta["source"], string> = {
   sol: "is SOL",
-  stablecoin: "stablecoin, held at $1",
+  stablecoin: "stablecoin, held at today's price",
   measured: "",
   assumed: "too little history: assumed 1:1",
 };
@@ -87,7 +87,7 @@ export function WinterPanel({ rows, todayScreen, todayExit, sources, solHistoryS
             <span style={{ color: "var(--color-cracking)" }}>{usd(exit)}</span>
           </p>
           <p className="ledger mt-1 text-caption text-muted">
-            −{usd(lostVsToday)} vs selling today ({pct(todayExit > 0 ? lostVsToday / todayExit : 0, 0)})
+            The sell-everything value falls by {usd(lostVsToday)} ({missingText(todayExit > 0 ? lostVsToday / todayExit : 0)})
           </p>
         </div>
       </div>
@@ -104,7 +104,7 @@ export function WinterPanel({ rows, todayScreen, todayExit, sources, solHistoryS
                   ·{" "}
                   {b?.source === "measured" ? (
                     <>
-                      moves {b.value.toFixed(2)}× SOL{b.raw !== null && b.raw > BETA_CAP ? ` (measured ${b.raw.toFixed(1)}×, capped)` : ""}
+                      moves {b.value.toFixed(2)}× SOL{b.raw !== null && b.raw > BETA_CAP ? ` (measured ${b.raw.toFixed(1)}×, capped at ${BETA_CAP}×)` : ""}
                       {b.raw !== null && b.raw < 0 ? " (measured below 0, floored)" : ""}
                     </>
                   ) : (

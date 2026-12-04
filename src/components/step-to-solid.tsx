@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { amount as fmtAmount, groupAddress, pct, usd } from "@/lib/format";
+import { amount as fmtAmount, groupAddress, keepText, usd } from "@/lib/format";
 import { buildSellOptions as buildOptions, type SellOption as Option } from "@/lib/sell-options";
 import { HoldButton } from "./hold-button";
 import { Untrusted } from "./untrusted";
@@ -220,7 +220,7 @@ export function StepToSolid(p: StepProps) {
                   <p className="text-thin">{preview.error}</p>
                 ) : (
                   <p className="ledger text-ink">
-                    ≈ {usd(preview.outUsdc)} USDC{keep !== null ? ` · you keep ${pct(Math.min(1, keep))} of the screen value` : ""}
+                    ≈ {usd(preview.outUsdc)} USDC{keep !== null ? ` · you keep ${keepText(keep)} of the screen value` : ""}
                     <br />
                     <span className="text-muted">
                       at least {usd(preview.minOutUsdc)} after {SLIPPAGE_LABEL} slippage · via {preview.route.join(" → ")}

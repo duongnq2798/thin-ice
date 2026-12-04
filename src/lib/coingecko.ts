@@ -388,3 +388,23 @@ export async function trendingSolanaTokens(log: SourceLog): Promise<{ mints: str
   const mints = (res.data ?? []).map((p) => byId.get(p.relationships?.base_token?.data?.id ?? "")).filter((m): m is string => !!m);
   return { mints: [...new Set(mints)], sourceId: src.id };
 }
+
+/* ---------------- Search by name (home page box) ---------------- */
+
+/**
+ * CoinGecko's on-chain pool search on Solana, with both tokens of each pool included. Returned raw: the caller
+ * (src/lib/search.ts) keeps only the matching Solana tokens. Cached 10 minutes per query on the server.
+ */
+export async function searchSolanaPools(query: string, log: SourceLog): Promise<unknown> {
+  const mode = dataMode();
+  const res = await onchain<unknown>(
+    `/search/pools?query=${encodeURIComponent(query)}&network=solana&include=base_token,quote_token&page=1`,
+    10 * 60_000,
+  );
+  log.add(
+    providerFor(mode),
+    `${mode === "dev-keyless" ? "GeckoTerminal" : "CoinGecko"} · on-chain search, Solana pools`,
+    "/onchain/search/pools?query={text}&network=solana&include=base_token,quote_token",
+  );
+  return res;
+}

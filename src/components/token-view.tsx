@@ -1,11 +1,15 @@
+import { tokenPlainWords } from "@/lib/amount-quote";
 import { cardSafeText } from "@/lib/card";
 import type { CardThemeId } from "@/lib/card-themes";
-import { groupAddress, pct, price, usd } from "@/lib/format";
+import { USDC } from "@/lib/coingecko";
+import { groupAddress, keepText, pct, price, usd } from "@/lib/format";
 import { ICE_COPY } from "@/lib/ice";
+import { JUPITER_QUOTE_ENDPOINT } from "@/lib/jupiter";
 import { isWhaleCandidate, tokenHeadline } from "@/lib/token-math";
 import type { TokenReport } from "@/lib/token-report";
 import type { Source } from "@/lib/types";
 import { scenarioMove } from "@/lib/winter";
+import { AmountQuote } from "./amount-quote";
 import { IceSlab, STATE_COLOR } from "./ice-slab";
 import { SharePanel } from "./share-panel";
 import { SourceChip } from "./source-chip";
@@ -13,7 +17,6 @@ import { SourcesXray } from "./sources-xray";
 import { Untrusted } from "./untrusted";
 
 const sizeLabel = (n: number) => (n >= 1e6 ? `$${n / 1e6}M` : n >= 1e3 ? `$${n / 1e3}k` : `$${n}`);
-const keepText = (r: number | null) => (r === null ? "n/a" : r < 0.001 ? "under 0.1%" : pct(Math.min(r, 1), r >= 0.995 ? 0 : 1));
 
 export function TokenView({ t, theme = "snow" }: { t: TokenReport; theme?: CardThemeId }) {
   const sources = new Map(t.sources.map((s) => [s.id, s]));
@@ -21,6 +24,8 @@ export function TokenView({ t, theme = "snow" }: { t: TokenReport; theme?: CardT
   const hr = t.headroom;
   const headline = tokenHeadline(symbol, { okUsd: hr.okUsd, capped: hr.capped }, (n) => usd(n, { compact: true }));
   const quotedWhale = t.whale?.holder.address;
+  const plain = tokenPlainWords(hr, t.ladder, (n) => usd(n, { compact: true }));
+  const priceSource = sources.get(t.priceSourceId) ?? null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -56,6 +61,28 @@ export function TokenView({ t, theme = "snow" }: { t: TokenReport; theme?: CardT
           <SourceChip id={t.priceSourceId} sources={sources} />. We asked Jupiter what selling $100 up to $1M of it into USDC
           would pay right now.
         </p>
+
+        {plain && (
+          <div className="mt-6 max-w-3xl rounded-card border border-line bg-surface px-5 py-4">
+            <h2 className="text-small font-medium text-muted">In plain words</h2>
+            <p className="mt-1 text-body text-ink">
+              {/* Sentence 1 comes from the headroom search, sentence 2 (when present) from the ladder: one tag each. */}
+              {plain} <SourceChip id={hr.sourceId} sources={sources} />{" "}
+              {!hr.capped && <SourceChip id={t.ladderSourceId} sources={sources} />}
+            </p>
+          </div>
+        )}
+
+        {t.mint !== USDC && (
+          <AmountQuote
+            mint={t.mint}
+            symbol={symbol}
+            priceUsd={t.priceUsd}
+            decimals={t.decimals}
+            priceSource={priceSource}
+            jupiterEndpoint={JUPITER_QUOTE_ENDPOINT}
+          />
+        )}
 
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <Stat
@@ -124,7 +151,7 @@ export function TokenView({ t, theme = "snow" }: { t: TokenReport; theme?: CardT
               </div>
               <div className="md:text-right">
                 <p className="ledger text-title text-ink">
-                  {s.status === "no-route" ? "No buyer" : s.status === "error" ? "Quote failed" : `keeps ${keepText(s.ratio)}`}
+                  {s.status === "no-route" ? "No sell quote" : s.status === "error" ? "Quote failed" : `keeps ${keepText(s.ratio)}`}
                 </p>
                 <p className="ledger text-caption text-muted">
                   {s.outUsd !== null && s.status === "ok" ? `→ ${usd(s.outUsd)} USDC` : ""}
@@ -141,14 +168,14 @@ export function TokenView({ t, theme = "snow" }: { t: TokenReport; theme?: CardT
             {hr.okUsd === null
               ? `none: even ${usd(hr.failUsd)} kept less`
               : hr.capped
-                ? `more than ${usd(hr.okUsd, { compact: true })} (we stop measuring there)`
+                ? `at least ${usd(hr.okUsd, { compact: true })} (we stop measuring above that)`
                 : `between ${usd(hr.okUsd, { compact: true })} and ${usd(hr.failUsd, { compact: true })}`}
           </span>{" "}
           <SourceChip id={hr.sourceId} sources={sources} />
           <span className="block text-caption">
             Sizes quoted:{" "}
             <span className="ledger">
-              {hr.probes.map((p) => `${usd(p.sizeUsd, { compact: true })} → ${p.ratio === null ? "failed" : pct(Math.min(1, p.ratio), 1)}`).join(" · ")}
+              {hr.probes.map((p) => `${usd(p.sizeUsd, { compact: true })} → ${p.ratio === null ? "failed" : keepText(p.ratio)}`).join(" · ")}
             </span>
           </span>
         </p>

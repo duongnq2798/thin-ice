@@ -48,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <p>
                 Market & onchain data by{" "}
                 <a
-                  href="https://www.coingecko.com/en/api?utm_source=thin-ice&utm_medium=referral"
+                  href="https://www.coingecko.com/en/api"
                   className="underline decoration-line-strong underline-offset-4 hover:text-ink"
                   target="_blank"
                   rel="noopener noreferrer"
