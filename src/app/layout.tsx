@@ -16,6 +16,18 @@ export const metadata: Metadata = {
   title: "Thin Ice: what your Solana tokens would really sell for",
   description:
     "Paste a Solana wallet or token. Thin Ice prices it twice: the market price from CoinGecko, and what a live Jupiter quote would actually pay. See what is on thin ice before winter.",
+  // The share image itself comes from src/app/opengraph-image.tsx and twitter-image.tsx (file convention).
+  openGraph: {
+    type: "website",
+    siteName: "Thin Ice",
+    title: "Thin Ice: what your Solana tokens would really sell for",
+    description: "The CoinGecko price next to a live Jupiter sell quote, for any Solana wallet or token.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Thin Ice: what your Solana tokens would really sell for",
+    description: "The CoinGecko price next to a live Jupiter sell quote, for any Solana wallet or token.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
