@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_THEMES, cardTheme, contrast, themeParam } from "./card-themes";
+import { CARD_THEMES, cardTheme, contrast, pinnedCardPath, themeParam } from "./card-themes";
 
 describe("card themes", () => {
   for (const t of Object.values(CARD_THEMES)) {
@@ -28,5 +28,22 @@ describe("card themes", () => {
     expect(cardTheme(null).id).toBe("snow");
     expect(themeParam("snow")).toBe("");
     expect(themeParam("night")).toBe("theme=night");
+  });
+});
+
+describe("pinnedCardPath", () => {
+  // A Blink shows the card image next to text built from one report; the CDN keeps a card URL for up to 20 minutes,
+  // so the image must be pinned to that report or the two can disagree.
+  it("adds the report time so a fresh report never reuses an older cached card", () => {
+    const a = pinnedCardPath("/api/card?mint=JUP", "2026-12-04T08:40:12.345Z");
+    const b = pinnedCardPath("/api/card?mint=JUP", "2026-12-04T08:52:00.000Z");
+    expect(a.startsWith("/api/card?mint=JUP&at=")).toBe(true);
+    expect(a).not.toBe(b);
+  });
+  it("keeps the same URL for the same report, so the CDN can still cache it", () => {
+    expect(pinnedCardPath("/api/card?address=X", "2026-12-04T08:40:12.345Z")).toBe(pinnedCardPath("/api/card?address=X", "2026-12-04T08:40:12.345Z"));
+  });
+  it("is URL-safe", () => {
+    expect(pinnedCardPath("/api/card?address=X", "2026-12-04T08:40:12.345Z")).not.toMatch(/[:]/);
   });
 });

@@ -137,6 +137,14 @@ export function contrast(a: string, b: string): number {
 }
 
 /**
+ * A card URL tied to one report. The card route ignores `at`; it only makes the URL new for each report, so a Blink's
+ * image (cached by the CDN for up to ~20 minutes per URL) is drawn from the same report as the text beside it.
+ */
+export function pinnedCardPath(cardPath: string, generatedAt: string): string {
+  return `${cardPath}&at=${generatedAt.replace(/[^0-9]/g, "")}`;
+}
+
+/**
  * Card and page URLs for a share. Used by the share panel and by page metadata, so a shared page's og:image is
  * byte-for-byte the card URL that was previewed (and is therefore already in the CDN cache).
  */

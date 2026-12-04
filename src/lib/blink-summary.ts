@@ -1,5 +1,6 @@
 import "server-only";
 import { belowFirmCount, cardSafeText, reportHeadline } from "./card";
+import { pinnedCardPath } from "./card-themes";
 import { keepText, missingText, usd } from "./format";
 import { buildReport } from "./report";
 import { tokenHeadline } from "./token-math";
@@ -30,7 +31,7 @@ export async function blinkSummary(address: string): Promise<BlinkSummary> {
       kind: "token",
       title: tokenHeadline(sym, t.headroom, (n) => usd(n, { compact: true })),
       description: `${keep10k}${whale} Market price from CoinGecko API, sell quotes live from Jupiter.`.trim(),
-      cardPath: `/api/card?mint=${address}`,
+      cardPath: pinnedCardPath(`/api/card?mint=${address}`, t.generatedAt),
       pagePath: `/t/${address}`,
     };
   }
@@ -42,7 +43,7 @@ export async function blinkSummary(address: string): Promise<BlinkSummary> {
       kind: "wallet",
       title: "No priced tokens found in this wallet",
       description: "Thin Ice found no tokens with a CoinGecko price here. Try another wallet or a token address.",
-      cardPath: `/api/card?address=${address}`,
+      cardPath: pinnedCardPath(`/api/card?address=${address}`, r.generatedAt),
       pagePath: `/w/${address}`,
     };
   }
@@ -58,7 +59,7 @@ export async function blinkSummary(address: string): Promise<BlinkSummary> {
         ? `${thin} of ${n} positions ${thin === 1 ? "is" : "are"} below firm ice. `
         : `${[head.title, head.sub].filter(Boolean).join(" ")} `) +
       "Prices from CoinGecko API, live sell quotes from Jupiter.",
-    cardPath: `/api/card?address=${address}`,
+    cardPath: pinnedCardPath(`/api/card?address=${address}`, r.generatedAt),
     pagePath: `/w/${address}`,
   };
 }
