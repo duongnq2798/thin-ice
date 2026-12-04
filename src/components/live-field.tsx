@@ -38,7 +38,7 @@ export async function LiveField() {
             <li key={s.mint} className="floe-in" style={{ animationDelay: `${i * 50}ms` }}>
               <Link
                 href={`/t/${s.mint}`}
-                className="block rounded-card border border-line bg-surface p-3 hover:border-accent focus-visible:border-accent"
+                className="lift block rounded-card border border-line bg-surface p-3 hover:border-accent focus-visible:border-accent"
                 aria-label={`${cleanUntrusted(s.symbol) || "?"}${dupe ? `, address starting ${mintTag(s.mint)}` : ""}: a ${usd(field.saleUsd, { compact: true })} sale ${keeps(s)}, ${ICE_COPY[s.state].label}. Open the token page.`}
               >
                 <span className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -79,6 +79,9 @@ export function LiveFieldSkeleton() {
       <p className="sr-only" role="status">
         Quoting trending tokens…
       </p>
+      <noscript>
+        <p className="text-small text-muted">These sheets need JavaScript: they stream in with the live quotes.</p>
+      </noscript>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden="true">
         {Array.from({ length: FIELD_TOKENS }, (_, i) => (
           <div key={i} className="skeleton h-[7.5rem] rounded-card" />

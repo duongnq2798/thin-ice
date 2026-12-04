@@ -55,6 +55,11 @@ export function AddressForm({ autoFocus = false, initial = "" }: { autoFocus?: b
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  // Focus the box on load without scrolling to it: on a phone the live field sits above it and must stay in view.
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
+
   const query = searchable(value);
   // Suggestions start at 3 letters or digits (a submit still searches 2), so typing "bonk" asks once or twice, not per key.
   const suggestQuery = query && query.replace(/[^\p{L}\p{N}]/gu, "").length >= 3 ? query : null;
@@ -165,14 +170,13 @@ export function AddressForm({ autoFocus = false, initial = "" }: { autoFocus?: b
                 focusOption(0);
               }
             }}
-            autoFocus={autoFocus}
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
             inputMode="text"
             enterKeyHint="go"
-            placeholder="Paste an address, or type a coin name…"
+            placeholder="Address or name"
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={`ledger w-full h-14 shrink-0 rounded-pill border border-line-strong bg-surface pl-5 text-small sm:text-body text-ink placeholder:text-muted focus:border-accent ${canPaste ? "pr-24" : "pr-5"}`}

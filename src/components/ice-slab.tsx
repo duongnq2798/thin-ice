@@ -140,7 +140,6 @@ export function IceSlab({
     <svg viewBox="0 0 240 64" preserveAspectRatio="none" className={className} aria-hidden="true">
       <rect x="0" y={water} width="240" height={64 - water} fill="var(--color-sunk)" />
       <g
-        className={state === "open-water" ? "ripple" : undefined}
         stroke="var(--color-line-strong)"
         strokeWidth="1.25"
         fill="none"

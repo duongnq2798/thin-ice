@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+/*
+ * Metric-matched fallbacks, so text laid out before the web fonts arrive takes the same space (no layout shift on
+ * swap). Values follow next/font's rule from Next's bundled capsize metrics: size-adjust = ratio of average glyph
+ * widths, ascent/descent = the web font's metrics divided by it.
+ */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Times New Roman");
+  size-adjust: 83.94%;
+  ascent-override: 117.94%;
+  descent-override: 36.93%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New");
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 /* Thin Ice design tokens. The framework palette is replaced, not extended. */
 @theme {
   --color-*: initial;
@@ -24,9 +54,9 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-caption: 0.75rem;
   --text-caption--line-height: 1.4;
@@ -108,15 +138,6 @@ p {
     transform: none;
   }
 }
-@keyframes ripple {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-6px);
-  }
-}
 @keyframes shimmer {
   from {
     background-position: -200% 0;
@@ -126,32 +147,60 @@ p {
   }
 }
 
-/* Hero floes: a slow bob means afloat; a fast tremble means cracking. Rings spread where a floe went under. */
-@keyframes bob {
+/*
+ * The live ice field (components/ice-field.tsx, field-tabs.tsx; timings from src/lib/floe-motion.ts).
+ * Motion means state: a breath = afloat (thinner ice rocks more), a brief tremble = cracking, rings = open water.
+ * Every floe is drawn at its final place; entrances only animate from a start transform to it.
+ */
+@keyframes floe-surface {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--k, 1) * 14px));
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(var(--from, 0));
+  }
+}
+@keyframes breath {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) rotate(calc(var(--rock, 0deg) * -1));
   }
   50% {
-    transform: translateY(-2.5px);
+    transform: translateY(calc(var(--amp, 1px) * -1)) rotate(var(--rock, 0deg));
   }
 }
 @keyframes tremble {
   0%,
+  92%,
+  98%,
   100% {
-    transform: translate(0, 0) rotate(0);
+    transform: none;
   }
-  25% {
-    transform: translate(-0.8px, 1px) rotate(-0.6deg);
+  93.5% {
+    transform: translate(-0.8px, 0.4px) rotate(-1deg);
   }
-  75% {
-    transform: translate(0.8px, 0.5px) rotate(0.6deg);
+  95% {
+    transform: translate(0.8px, 0) rotate(0.9deg);
+  }
+  96.5% {
+    transform: translate(-0.5px, 0.3px) rotate(-0.5deg);
   }
 }
 @keyframes ring {
   from {
     transform: scale(0.75);
-    opacity: 0.9;
+    opacity: 0.7;
+  }
+  60% {
+    opacity: 0.35;
   }
   to {
     transform: scale(1.12);
@@ -160,35 +209,136 @@ p {
 }
 .floe-link {
   cursor: pointer;
-  outline: none;
 }
-.floe-link:hover text:first-of-type,
-.floe-link:focus-visible text:first-of-type {
+.floe-link:hover text:first-of-type {
   text-decoration: underline;
 }
-.floe-link:focus-visible {
-  outline: 2px solid var(--color-accent);
+/* The keyboard's way into each floe (ice-field.tsx FloeKey): draws nothing but its focus ring. */
+.floe-key {
+  pointer-events: none;
+  outline: none;
+}
+.floe-key rect {
+  stroke: transparent;
+}
+.floe-key:focus-visible rect {
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+}
+.ice-field :is(.breath, .tremble, [data-part], .label-zoom) {
+  transform-box: view-box;
+}
+.ice-field .label-zoom {
+  transform: scale(var(--label-zoom, 1));
+}
+.ice-field [data-part^="half"] {
+  opacity: 0;
+}
+/* The live field streams in after the page: its skeleton and its caption reserve the same room (a typical caption of
+   both sale sizes), so the form below does not jump when the quotes arrive. */
+.field-caption {
+  min-height: 12.5rem;
+}
+/* The switch invite: two lines on a phone, one from 640px (plus its 0.25rem top padding). */
+.field-invite {
+  min-height: calc(2 * 1.5 * var(--text-small) + 0.25rem);
+}
+@media (min-width: 640px) {
+  .field-caption {
+    min-height: 7.5rem;
+  }
+  .field-invite {
+    min-height: calc(1.5 * var(--text-small) + 0.25rem);
+  }
+}
+/* Floe labels keep a halo of sea colour, so a label over a floe behind it stays legible. */
+.ice-field text {
+  paint-order: stroke;
+  stroke: var(--color-sunk);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+/* On a phone the whole sea is about half size: labels grow to stay readable, and drop the word "keeps". */
+@media (max-width: 639px) {
+  .ice-field {
+    --label-zoom: 1.5;
+  }
+  .ice-field .keep-word {
+    display: none;
+  }
+}
+.ice-field[data-view="0"] .lyr[data-v="1"],
+.ice-field[data-view="1"] .lyr[data-v="0"] {
+  visibility: hidden;
+}
+/* Hidden is not still: the other size's breath, tremble and rings would keep ticking unseen. Pause them. */
+.ice-field[data-view="0"] .lyr[data-v="1"] :is(.breath, .tremble, .ring),
+.ice-field[data-view="1"] .lyr[data-v="0"] :is(.breath, .tremble, .ring) {
+  animation-play-state: paused;
+}
+.caption-layer:not([data-on]) {
+  visibility: hidden;
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bob {
+  .ice-field .surface {
+    animation: floe-surface var(--dur-story) var(--ease-out-expo) var(--delay, 0ms) both;
+  }
+  .ice-field .label-in {
+    animation: fade-in var(--dur-slow) var(--ease-out-expo) var(--delay, 0ms) both;
+  }
+  .ice-field .drift {
+    animation: drift var(--dur-story) var(--ease-out-expo) var(--delay, 0ms) both;
+  }
+  .ice-field .breath {
+    animation: breath var(--period) var(--ease-in-out-sine) var(--phase) infinite;
+  }
+  .ice-field .tremble {
+    animation: tremble var(--period) linear var(--phase) infinite;
+  }
+  .ice-field .ring {
     transform-box: fill-box;
     transform-origin: center;
-    animation: bob 5.2s var(--ease-in-out-sine) infinite;
+    /* ease-out-sine: the rings stay readable for most of the cycle. */
+    animation: ring 3.3s cubic-bezier(0.61, 1, 0.88, 1) infinite;
   }
-  .bob-alarm {
-    animation: tremble 1.4s var(--ease-in-out-sine) infinite;
+  /* Off screen, nothing moves (and an entrance below the fold waits to be seen). */
+  .ice-field[data-still] :is(.surface, .label-in, .drift, .breath, .tremble, .ring) {
+    animation-play-state: paused;
   }
-  .ring {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: ring 2.7s var(--ease-out-expo) infinite;
+  /* A card that is one whole link lifts a little under the pointer (its border colour simply changes). */
+  .lift {
+    transition: transform var(--dur-quick) var(--ease-out-expo);
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+  /* The size switch: a sliding pill and a caption crossfade. */
+  .seg-thumb {
+    transition: transform var(--dur-base) var(--ease-out-expo);
+  }
+  .caption-layer {
+    transition:
+      opacity var(--dur-quick) var(--ease-in-out-sine),
+      visibility 0s linear var(--dur-quick);
+  }
+  .caption-layer[data-on] {
+    transition:
+      opacity var(--dur-base) var(--ease-out-expo) var(--dur-quick),
+      visibility 0s;
+  }
+  /* The outgoing size's floes stay visible while they crack or sink (field-tabs.tsx animates them), each slot for its
+     own lag in the wave (--lag, set per slot). */
+  .ice-field .lyr {
+    transition: visibility 0s linear calc(var(--dur-story) + var(--lag, 0ms));
+  }
+  .ice-field[data-view="0"] .lyr[data-v="0"],
+  .ice-field[data-view="1"] .lyr[data-v="1"] {
+    transition-delay: 0s;
   }
   .floe-in {
     animation: floe-rise var(--dur-story) var(--ease-out-expo) both;
-  }
-  .ripple {
-    animation: ripple 3.6s var(--ease-in-out-sine) infinite;
   }
   .skeleton {
     background: linear-gradient(90deg, var(--color-sunk) 25%, var(--color-deep) 50%, var(--color-sunk) 75%);

@@ -46,15 +46,26 @@ const DEMO_WALLETS = [
 export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <section className="grid gap-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-12">
-        <div>
+      {/*
+        Phone: headline, then the live field (the signature: it must be on the first screen), then the form.
+        Desktop: the field sits beside the headline and the form, top-aligned so it is seen at once.
+      */}
+      <section className="grid pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-x-10">
+        <div className="lg:col-start-1 lg:row-start-1">
           <p className="ledger text-caption text-muted">A Solana winter check: how thick is your ice?</p>
           <h1 className="mt-4 font-display text-h1 text-ink">What would your wallet really sell for?</h1>
           <p className="mt-5 text-lead text-muted max-w-[52ch]">
             Your wallet shows what your coins are worth at today&apos;s price. That isn&apos;t what you&apos;d get if you
             sold. Thin Ice asks the market for a real sell price, live, and shows the gap.
           </p>
-          <p className="ledger mt-2 text-caption text-muted max-w-[60ch]">
+        </div>
+        <div className="mt-8 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-0 lg:self-start">
+          <Suspense fallback={<IceFieldSkeleton />}>
+            <IceField />
+          </Suspense>
+        </div>
+        <div className="mt-8 lg:col-start-1 lg:row-start-2 lg:mt-2">
+          <p className="ledger text-caption text-muted max-w-[60ch]">
             Balance × CoinGecko market price, next to a live Jupiter quote to sell into USDC.
           </p>
           <p className="mt-3 text-small">
@@ -83,9 +94,6 @@ export default function Home() {
             </p>
           </div>
         </div>
-        <Suspense fallback={<IceFieldSkeleton />}>
-          <IceField />
-        </Suspense>
       </section>
 
       <DemoVideo className="mt-16" />
@@ -116,7 +124,7 @@ export default function Home() {
       <section aria-labelledby="live" className="mt-16">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-line pb-3">
           <h2 id="live" className="font-display text-h2">
-            The ice right now, floe by floe
+            Floe by floe
           </h2>
           <p className="text-small text-muted">What one $10k sale of each trending token keeps</p>
         </div>
