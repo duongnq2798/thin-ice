@@ -100,3 +100,11 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export function groupAddress(a: string): string[] {
   return a.match(/.{1,4}/g) ?? [a];
 }
+
+/** A gain or loss with its sign spelled out: "+$1,200", "−$45.10", "$0". Same rounding as usd(). */
+export function signedUsd(n: number | null | undefined, opts: { compact?: boolean } = {}): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
+  const s = usd(Math.abs(n), opts);
+  if (s === "$0" || s === "$0.00") return "$0";
+  return `${n > 0 ? "+" : "−"}${s}`;
+}

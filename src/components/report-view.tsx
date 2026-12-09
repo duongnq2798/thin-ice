@@ -7,6 +7,7 @@ import { DUST_USD, ICE_COPY } from "@/lib/ice";
 import { BIGGER_SALE_ANCHOR } from "@/lib/limits";
 import { amount, amountCompact, groupAddress, keepText, missingText, price, usd } from "@/lib/format";
 import type { Flag, Holding, IceState, Report, Source } from "@/lib/types";
+import { GainLine, GainsPanel, gainEvidence } from "./gains-panel";
 import { IceSlab, STATE_COLOR } from "./ice-slab";
 import { OwnerBanner } from "./owner-banner";
 import { SharePanel } from "./share-panel";
@@ -161,6 +162,8 @@ export function ReportView({ report, nft = null, theme = "snow" }: { report: Rep
           ))}
         </ul>
       )}
+
+      <GainsPanel report={report} sources={sources} />
 
       <section aria-labelledby="field" className="mt-14">
         <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
@@ -361,6 +364,7 @@ function Floe({
           {loss !== null && loss >= 0.5 ? ` · −${usd(loss)}` : ""}
         </p>
         {h.headroom && h.marketValueUsd !== null && <HeadroomLine h={h} sources={sources} />}
+        <GainLine h={h} sources={sources} />
       </div>
 
       {smaller && h.exit.outUsd !== null && (
@@ -381,7 +385,7 @@ function Floe({
         />
       )}
 
-      {(h.flags.length > 0 || h.exit.status === "ok") && (
+      {(h.flags.length > 0 || h.exit.status === "ok" || h.gain?.status === "ok" || h.gain?.status === "not-bought-here") && (
         <details className="md:col-span-3 group rounded-card bg-surface border border-line">
           <summary className="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
             <span className="text-accent font-medium group-open:hidden">Why? See the evidence</span>
@@ -529,6 +533,7 @@ function Evidence({ h, sources }: { h: Holding; sources: Map<string, Source> }) 
       hr.sourceId,
     ]);
   }
+  rows.push(...gainEvidence(h));
   if (h.liquidityUsd !== null) rows.push(["Liquidity across all pools", usd(h.liquidityUsd), h.priceSourceId]);
   if (h.topPool)
     rows.push([

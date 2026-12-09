@@ -1,3 +1,4 @@
+import type { GainTotals, HoldingGain } from "./gains";
 import type { HeadroomResult } from "./headroom";
 import type { Beta } from "./winter";
 
@@ -69,6 +70,8 @@ export interface Holding {
   headroom: HoldingHeadroom | null;
   /** Sensitivity to SOL used by the winter scenario. */
   beta: Beta | null;
+  /** Gain on paper vs after selling, at the wallet's average swap buy price (CoinGecko wallet PnL). Pro mode only. */
+  gain?: HoldingGain | null;
 }
 
 export interface HoldingHeadroom extends HeadroomResult {
@@ -93,4 +96,20 @@ export interface Report {
   sources: Source[];
   warnings: string[];
   winter: { solHistorySourceId: string | null };
+  /** Absent in reports built before wallet PnL existed. */
+  gains?: ReportGains;
 }
+
+export type ReportGains =
+  | {
+      status: "ok";
+      totals: GainTotals;
+      /** CoinGecko's all-time realized PnL for the wallet on Solana. */
+      realizedUsd: number | null;
+      tokens: number | null;
+      truncated: boolean;
+      sourceId: string;
+    }
+  /** Wallet PnL needs a CoinGecko Analyst key (demo and keyless modes skip it). */
+  | { status: "needs-key" }
+  | { status: "unavailable"; reason: string };

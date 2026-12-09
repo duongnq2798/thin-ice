@@ -1,3 +1,4 @@
+import { parsePnlStats, type PnlStat } from "./gains";
 import { cached, getJson } from "./http";
 import type { Report, Source } from "./types";
 
@@ -143,6 +144,41 @@ export async function walletBalances(address: string, log: SourceLog): Promise<W
     });
   }
   return [...byMint.values()];
+}
+
+/* ---------------- Wallet PnL (Analyst+) ---------------- */
+
+const PNL_PER_PAGE = 300;
+const PNL_MAX_PAGES = 4;
+
+export interface WalletPnl {
+  stats: Map<string, PnlStat>;
+  /** CoinGecko's all-time realized PnL for this wallet on Solana. */
+  realizedUsd: number | null;
+  /** Tokens CoinGecko has trade stats for. */
+  tokens: number | null;
+  /** True when the wallet has more tokens than the pages read (PNL_MAX_PAGES × 300). */
+  truncated: boolean;
+  sourceId: string;
+}
+
+/** Per-token swap stats (average buy price, tokens bought, realized PnL). Needs an Analyst+ key (pro mode). */
+export async function walletPnl(address: string, log: SourceLog): Promise<WalletPnl> {
+  if (dataMode() !== "coingecko-pro") throw new Error("Wallet PnL needs a CoinGecko Analyst key");
+  const page = (n: number) => onchain<unknown>(`/wallets/${address}/pnl?networks=solana&per_page=${PNL_PER_PAGE}&page=${n}`, 60_000);
+  const first = parsePnlStats(await page(1));
+  const pages = Math.min(PNL_MAX_PAGES, Math.ceil((first.tokens ?? 0) / PNL_PER_PAGE));
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 2).then(parsePnlStats)));
+  const stats = new Map(first.stats);
+  for (const r of rest) for (const [k, v] of r.stats) stats.set(k, v);
+  const src = log.add("coingecko", "CoinGecko · wallet PnL (average buy price per token)", "/onchain/wallets/{address}/pnl?networks=solana");
+  return {
+    stats,
+    realizedUsd: first.realizedUsd,
+    tokens: first.tokens,
+    truncated: (first.tokens ?? 0) > PNL_MAX_PAGES * PNL_PER_PAGE,
+    sourceId: src.id,
+  };
 }
 
 /* ---------------- Token market data with top pools (all plans) ---------------- */

@@ -6,7 +6,8 @@ Your wallet shows balance × last price. That's not what you'd get. Thin Ice pri
 
 Each position is drawn as an ice sheet. Thickness = the share of the screen value you'd keep if you sold it all right now. Width = position size. Every number links to the API call it came from.
 
-It also answers two follow-up questions:
+It also answers three follow-up questions:
+- **Is my gain real?** From CoinGecko's wallet PnL, Thin Ice takes the average price this wallet paid for each coin in its swaps and compares two gains: on screen, and if you sold everything now at the Jupiter quote (one real wallet on 9 Dec 2026: "up $42,899 on screen; sold now, up $36,539: you keep 85% of the gain"). Coins mostly received by transfer have no known cost and are left out, and the page says so.
 - **How much room do I have?** For your largest positions, Thin Ice quotes sales at several sizes and reports the largest single sale that still keeps 95% of its value ("Room to sell $29k at once"). Every size shown was actually quoted.
 - **What if winter comes?** Toggle SOL −30% / −50%. Each token moves by its measured sensitivity to SOL over the last 30 days (from CoinGecko price history), and you see what the wallet would be worth, and what it would sell for.
 
@@ -37,6 +38,7 @@ Paste a **token** address instead and you get the ice under that token:
 | What you see | Endpoint |
 |---|---|
 | Holdings, already priced (with Analyst key) | `/onchain/wallets/{address}/balances?networks=solana` |
+| Gain on screen vs after selling: the wallet's average swap buy price per token, and its realized PnL (with Analyst key) | `/onchain/wallets/{address}/pnl?networks=solana` |
 | Market price, liquidity, top pool for each token | `/onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` |
 | Mint / freeze authority, GT Score, holder concentration, creator holdings | `/onchain/networks/solana/tokens/{address}/info` |
 | Each token's 30-day price history (4-hour candles) for the winter scenario | `/onchain/networks/solana/tokens/{address}/ohlcv/hour?aggregate=4` |

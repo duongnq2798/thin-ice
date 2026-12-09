@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountCompact, keepText, missingText } from "./format";
+import { amountCompact, keepText, missingText, signedUsd } from "./format";
 
 describe("keepText", () => {
   it("says 100% only from 99.95% up", () => {
@@ -80,5 +80,15 @@ describe("amountCompact", () => {
     expect(amountCompact(880_149.1)).toBe("880,149");
     expect(amountCompact(600)).toBe("600");
     expect(amountCompact(1.5)).toBe("1.5");
+  });
+});
+
+describe("signedUsd", () => {
+  it("spells the sign out", () => {
+    expect(signedUsd(1200)).toBe("+$1,200");
+    expect(signedUsd(-45.1)).toBe("−$45.10");
+    expect(signedUsd(0)).toBe("$0");
+    expect(signedUsd(null)).toBe("n/a");
+    expect(signedUsd(-25_000, { compact: true })).toBe("−$25k");
   });
 });

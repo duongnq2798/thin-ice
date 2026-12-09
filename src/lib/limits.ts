@@ -9,6 +9,7 @@ import { BETA_CAP, BETA_MIN_SAMPLES } from "./winter";
 
 /** Anchor of the "Why a bigger sale can pay less" entry. The wallet report's "Why?" link points here. */
 export const BIGGER_SALE_ANCHOR = "bigger-sale-pays-less";
+export const GAIN_ANCHOR = "how-the-gain-is-measured";
 
 /** Display names for the mints in STABLECOIN_MINTS (src/lib/ice.ts). The list itself comes from that set. */
 export const STABLECOIN_SYMBOLS: Record<string, string> = {
@@ -64,6 +65,11 @@ export const LIMITS_ITEMS: LimitsItem[] = [
   {
     title: "The winter scenario is an estimate, not a forecast",
     body: `Each token's sensitivity to SOL is the slope of its 4-hour returns (CoinGecko onchain OHLCV) against hourly SOL prices (CoinGecko market chart) over the last 30 days, kept between 0 and ${BETA_CAP}. Tokens with fewer than ${BETA_MIN_SAMPLES} paired candles are assumed to move 1:1 with SOL, and say so. ${STABLECOINS} are held at today's price (they're built to stay at $1); other dollar coins are treated like any other token. The scenario keeps today's exit share, but in a real winter liquidity usually thins too, so the real number could be worse.`,
+  },
+  {
+    id: GAIN_ANCHOR,
+    title: "How the gain is measured",
+    body: "\"Paid\" is the amount the wallet holds now × the average price it paid for that token in the swaps CoinGecko recorded (CoinGecko wallet PnL, all time). It is an average, not your real tax lots. If swaps bought less than the wallet holds now, most of it arrived by transfer or airdrop, so the cost is unknown and the coin is left out; tokens received by transfer on top of swap buys are still priced at the swap average. Gain on screen = screen value − paid; gain if sold now = the Jupiter quote − paid. CoinGecko's own \"unrealized PnL\" is not used: it counts tokens bought minus sold in swaps, not what the wallet holds now. Needs a CoinGecko Analyst key; without one the section is off.",
   },
   {
     title: "Flags are reasons, not verdicts",

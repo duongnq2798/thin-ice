@@ -7,16 +7,19 @@ import {
   tokensMarket,
   USDC,
   walletBalances,
+  walletPnl,
   WSOL,
   type TokenInfo,
+  type WalletPnl,
 } from "./coingecko";
+import { gainTotals, holdingGain } from "./gains";
 import { cached } from "./http";
 import { classifyIce, deriveFlags, dollarsAtRisk, DUST_USD, MAX_QUOTED, STABLECOIN_MINTS } from "./ice";
 import { HEADROOM_POSITIONS, HEADROOM_TARGET, rawForUsd, searchHeadroom, type Probe } from "./headroom";
 import { JUPITER_QUOTE_ENDPOINT, quoteToUsdc } from "./jupiter";
 import { betaFromSeries, clampBeta, type Beta } from "./winter";
 import { isValidSolanaAddress, rpcHoldings } from "./solana-rpc";
-import type { ExitQuote, Holding, IceState, Report } from "./types";
+import type { ExitQuote, Holding, IceState, Report, ReportGains } from "./types";
 
 const MAX_INFO = 15;
 const MAX_BETA = 10;
@@ -74,6 +77,10 @@ async function build(address: string): Promise<Report> {
       throw new ReportError("holdings-unavailable", `Couldn't read this wallet's balances: ${short(e)}`);
     }
   }
+
+  // Wallet PnL (CoinGecko, Analyst+) runs alongside the pricing and quoting below; it only adds, never blocks.
+  const pnlPromise: Promise<WalletPnl | Error> | null =
+    mode === "coingecko-pro" ? walletPnl(address, log).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e)))) : null;
 
   // 2. Market data for every mint (CoinGecko onchain), capped. SOL and USDC first so the basics always price.
   const priority = (m: string) => (m === WSOL ? 0 : m === USDC ? 1 : 2);
@@ -192,6 +199,9 @@ async function build(address: string): Promise<Report> {
 
   holdings.sort((a, b) => dollarsAtRisk(b) - dollarsAtRisk(a) || (b.marketValueUsd ?? 0) - (a.marketValueUsd ?? 0));
 
+  // 7. Gain on paper vs after selling (wallet PnL × holdings × Jupiter quotes).
+  const gains = await addGains(holdings, pnlPromise, warnings);
+
   const counts: Record<IceState, number> = { solid: 0, firm: 0, thin: 0, cracking: 0, "open-water": 0, unpriced: 0 };
   let marketUsd = 0;
   let exitUsd = 0;
@@ -223,6 +233,38 @@ async function build(address: string): Promise<Report> {
     sources: log.sources,
     warnings,
     winter: { solHistorySourceId },
+    gains,
+  };
+}
+
+async function addGains(holdings: Holding[], pnlPromise: Promise<WalletPnl | Error> | null, warnings: string[]): Promise<ReportGains> {
+  if (!pnlPromise) return { status: "needs-key" };
+  const pnl = await pnlPromise;
+  if (pnl instanceof Error) {
+    warnings.push(`CoinGecko wallet PnL unavailable (${short(pnl)}); the gain-after-selling section is left out.`);
+    return { status: "unavailable", reason: short(pnl) };
+  }
+  for (const h of holdings) {
+    h.gain = holdingGain(
+      {
+        amount: h.amount,
+        marketValueUsd: h.marketValueUsd,
+        // A failed quote is unknown, not $0; "no route" really is $0.
+        exitOutUsd: h.exit.status === "ok" || h.exit.status === "no-route" ? h.exit.outUsd : null,
+        stablecoin: STABLECOIN_MINTS.has(h.mint),
+      },
+      pnl.stats.get(h.mint),
+      pnl.sourceId,
+    );
+  }
+  if (pnl.truncated) warnings.push(`CoinGecko has trade stats for ${pnl.tokens} tokens in this wallet; only the first ${4 * 300} were read for buy prices.`);
+  return {
+    status: "ok",
+    totals: gainTotals(holdings.map((h) => h.gain)),
+    realizedUsd: pnl.realizedUsd,
+    tokens: pnl.tokens,
+    truncated: pnl.truncated,
+    sourceId: pnl.sourceId,
   };
 }
 
