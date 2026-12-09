@@ -25,6 +25,19 @@ export interface CardTheme {
   water: string;
   sticker: string;
   states: Record<IceState, { color: string; bg: string }>;
+  /** The card's ice-field art (no text sits on these except inside label pills). */
+  art: {
+    skyTop: string;
+    skyBottom: string;
+    waterTop: string;
+    waterBottom: string;
+    iceTop: string;
+    iceSide: string;
+    /** Aurora band colours (night themes), or none. */
+    aurora: [string, string] | null;
+    /** A low sun on the horizon (light themes), or none. */
+    sun: string | null;
+  };
 }
 
 const LIGHT_STATES: CardTheme["states"] = {
@@ -61,6 +74,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     water: "#9fb4c3",
     sticker: "#ffffff",
     states: LIGHT_STATES,
+    art: { skyTop: "#cfe2ef", skyBottom: "#f3f6f8", waterTop: "#8fb3cb", waterBottom: "#dbe8f1", iceTop: "#ffffff", iceSide: "#a3c8df", aurora: null, sun: "#ffffff" },
   },
   night: {
     id: "night",
@@ -77,6 +91,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     water: "#516c80",
     sticker: "#eef3f7",
     states: DARK_STATES,
+    art: { skyTop: "#03080e", skyBottom: "#123049", waterTop: "#103149", waterBottom: "#060f17", iceTop: "#eaf6fe", iceSide: "#5b8fb3", aurora: ["#5fd6ac", "#86c8f0"], sun: null },
   },
   aurora: {
     id: "aurora",
@@ -94,6 +109,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     water: "#5a6aa0",
     sticker: "#f4f6ff",
     states: DARK_STATES,
+    art: { skyTop: "#071a2a", skyBottom: "#2b1958", waterTop: "#1d2766", waterBottom: "#0b1033", iceTop: "#f0fbff", iceSide: "#6aa2c8", aurora: ["#9ef0d0", "#c99bff"], sun: null },
   },
   ember: {
     id: "ember",
@@ -111,6 +127,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     water: "#b7a48e",
     sticker: "#fffaf3",
     states: LIGHT_STATES,
+    art: { skyTop: "#f3cfae", skyBottom: "#fbf3e8", waterTop: "#c7ab8c", waterBottom: "#f2e4d1", iceTop: "#ffffff", iceSide: "#b2cfe1", aurora: null, sun: "#fff4e0" },
   },
 };
 

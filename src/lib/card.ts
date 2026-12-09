@@ -1,6 +1,6 @@
 import { missingText, usd } from "./format";
 import { headroomSummary } from "./headroom";
-import { dollarsAtRisk, ICE_THRESHOLDS, MAX_QUOTED } from "./ice";
+import { classifyIce, dollarsAtRisk, ICE_THRESHOLDS, MAX_QUOTED } from "./ice";
 import type { Holding, IceState, Report } from "./types";
 import { winterTotals } from "./winter";
 
@@ -19,6 +19,11 @@ export interface CardData {
   /** `ratio` is the quote ratio as returned (null when the quote failed); the card clamps it only to draw the slab. */
   slabs: Array<{ symbol: string; state: IceState; ratio: number | null; exitStatus: Holding["exit"]["status"]; valueUsd: number }>;
   dataMode: Report["dataMode"];
+  /** exitUsd ÷ marketUsd (null for an empty wallet), and its ice state with the page's thresholds. */
+  keepRatio: number | null;
+  keepState: IceState;
+  /** Gain on paper vs after selling (CoinGecko wallet PnL), when it covers at least one position. */
+  gains: { positions: number; paperUsd: number; afterSaleUsd: number } | null;
 }
 
 /**
@@ -143,6 +148,8 @@ export function toCardData(r: Report): CardData {
     r.holdings.map((h) => ({ marketValueUsd: h.marketValueUsd, exitRatio: h.exit.ratio, beta: h.beta })),
     0.3,
   );
+  const keepRatio = r.totals.marketUsd > 0 ? r.totals.exitUsd / r.totals.marketUsd : null;
+  const g = r.gains;
   const slabs = [...r.holdings]
     .filter((h) => h.marketValueUsd !== null)
     .sort((a, b) => dollarsAtRisk(b) - dollarsAtRisk(a) || (b.marketValueUsd ?? 0) - (a.marketValueUsd ?? 0))
@@ -167,5 +174,8 @@ export function toCardData(r: Report): CardData {
     thinCount,
     slabs,
     dataMode: r.dataMode,
+    keepRatio,
+    keepState: keepRatio === null ? "unpriced" : classifyIce(keepRatio, true, true),
+    gains: g && g.status === "ok" && g.totals.positions > 0 ? { positions: g.totals.positions, paperUsd: g.totals.paperUsd, afterSaleUsd: g.totals.afterSaleUsd } : null,
   };
 }
